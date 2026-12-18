@@ -123,7 +123,7 @@ Peephole shows the inside of someone's home, so the rules are strict and tested 
 
 1. **Never listens on all interfaces.** Only `127.0.0.1` and the Tailscale IP. The LAN IP only when you turn LAN mode on. HTTPS comes from `tailscale serve` (tailnet only); Funnel requests are refused.
 2. **No UPnP, NAT-PMP, mDNS or SSDP**, not even in transitive dependencies. A test fails if one shows up.
-3. **No default password.** The first visit asks you to create one. The session secret is generated per install and stays on your machine. Login lasts 30 days on that device (HttpOnly, SameSite=Strict, Secure over HTTPS); **Sign out** ends the session on the server and clears the browser cache.
+3. **No default password.** The first visit asks you to create one. The session secret is generated per install and stays on your machine. Login lasts 30 days on that device (HttpOnly, SameSite=Strict, Secure over HTTPS); **Sign out** ends the session on the server and clears the browser cache. Sessions survive a restart: `%APPDATA%/peephole/sessions.json` keeps only a SHA-256 hash of each session id and its expiry, never the id itself.
 4. **Host/Origin allowlist** on every request and WebSocket, which blocks DNS rebinding.
 5. **Motion detection stays home.** The comparison photos live only in memory, are never written to disk and never leave the PC; no route returns an image.
 6. **Nothing cached on the phone.** The service worker never stores pages, `/api`, video or snapshots.

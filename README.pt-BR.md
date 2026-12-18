@@ -123,7 +123,7 @@ O Peephole mostra o lado de dentro da casa de alguém, então as regras são rí
 
 1. **Nunca escuta em todas as interfaces.** Só `127.0.0.1` e o IP do Tailscale. O IP da rede local só quando você liga o modo rede local. O HTTPS vem do `tailscale serve` (só a sua rede Tailscale); o que chega pelo Funnel é recusado.
 2. **Sem UPnP, NAT-PMP, mDNS ou SSDP**, nem em dependência transitiva. Um teste quebra se aparecer.
-3. **Sem senha padrão.** O primeiro acesso pede pra você criar uma. O segredo da sessão é gerado por instalação e fica na sua máquina. O login dura 30 dias no aparelho (HttpOnly, SameSite=Strict, Secure no HTTPS); o botão **Sair** apaga a sessão no servidor e limpa o cache do navegador.
+3. **Sem senha padrão.** O primeiro acesso pede pra você criar uma. O segredo da sessão é gerado por instalação e fica na sua máquina. O login dura 30 dias no aparelho (HttpOnly, SameSite=Strict, Secure no HTTPS); o botão **Sair** apaga a sessão no servidor e limpa o cache do navegador. A sessão sobrevive a reinício: `%APPDATA%/peephole/sessions.json` guarda só o hash SHA-256 do id de cada sessão e a expiração, nunca o id.
 4. **Allowlist de Host/Origin** em toda requisição e WebSocket, o que bloqueia DNS rebinding.
 5. **A detecção de movimento não sai de casa.** As fotos de comparação ficam só na memória, nunca vão pro disco nem saem do PC; nenhuma rota devolve imagem.
 6. **Nada fica salvo no celular.** O service worker nunca guarda página, `/api`, vídeo nem foto.
