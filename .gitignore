@@ -5,3 +5,6 @@ dist/
 # segredo/senha gerados por instalação — nunca vai pro repo
 config.json
 go2rtc.generated.yaml
+
+# binario do go2rtc (baixado com checksum conferido, ver scripts/)
+bin/
