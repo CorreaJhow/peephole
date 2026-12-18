@@ -108,6 +108,18 @@ Achou um problema? Reporte em particular: veja o [SECURITY.md](SECURITY.md).
 - Só Windows por enquanto (o download do go2rtc está fixado na versão Windows).
 - Testado com uma câmera Xiongmai XM535 de duas lentes. Outras câmeras RTSP/ONVIF devem funcionar; o sentido do PTZ pode variar por marca.
 
+## Possíveis novas feats
+
+Ideias, em ordem e sem data. Quer alguma antes ou tem outra? Abra uma [issue](https://github.com/CorreaJhow/peephole/issues).
+
+1. **Aviso quando alguém entra numa área marcada.** Marque o portão na imagem e receba mensagem quando algo se mexer ali.
+2. **Foto junto do aviso.** Opcional e desligada por padrão: uma imagem vai junto da mensagem.
+3. **Várias câmeras.** Uma grade com todas e um toque pra abrir qualquer uma.
+4. **Instalador de 1 clique, Linux e macOS.** Sem precisar de Node nem git pra começar.
+5. **Achar a câmera sozinho.** Lista as câmeras da sua rede, sem colar URL RTSP.
+6. **Clipe curto do momento.** Guarda alguns segundos quando um aviso dispara.
+7. **Senha pra cada pessoa da casa.** Cada um com a sua senha, e dá pra tirar o acesso de alguém.
+
 ## Contribuindo
 
 Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As regras de segurança de lá não se negociam.
