@@ -84,6 +84,8 @@ const pt = {
   "next.7.d": "Cada um com a sua senha, e dá pra tirar o acesso de alguém.",
   "next.you": "Sua ideia aqui",
   "next.you.d": "Abrir uma issue no GitHub",
+  "faq.7": "Dá pra deixar no celular como monitor?",
+  "faq.7.d": "Dá. Rode tailscale serve --bg 4173 no PC, abra https://seu-pc.sua-tailnet.ts.net no celular e adicione à Tela de Início. O modo economia deixa a tela acesa com fundo preto, para o vídeo com o celular bloqueado e usa o fluxo leve da câmera. Nada fica salvo no celular, e o Funnel (internet aberta) é recusado.",
   "faq.6": "Dúvidas ou ideias?",
   "faq.6.d": "Abra uma issue no GitHub, ou fale comigo no",
   foot: "Licença MIT · feito por",

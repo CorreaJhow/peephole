@@ -45,6 +45,8 @@ The camera URL (with its user and password) never leaves the server. The browser
 - Live view in the browser, works on phones
 - Fullscreen (button, double tap or `F`), "fill the screen" mode, controls that hide themselves
 - Installs as a desktop app (Chrome/Edge: "Install app"), own window and taskbar icon
+- Installs as a phone app (iPhone: "Add to Home Screen"; Android: "Install app") over HTTPS from `tailscale serve`
+- Battery saver mode for leaving the phone on as a monitor: black screen, screen kept on, video stops in the background, camera substream
 - Floating mini window that stays on top of other windows (picture-in-picture)
 - Sound button (starts muted)
 - Telegram or e-mail alert when the camera goes offline and when it comes back (off by default; the message only carries the time, no IP, address or image)
@@ -75,6 +77,29 @@ No camera at hand? `npm run camera-fake` starts a test RTSP camera at `rtsp://12
 2. Restart Peephole. It detects the Tailscale IP and starts listening on it too.
 3. On the phone, open `http://<pc-tailscale-ip>:4173`.
 
+### Phone app (HTTPS with `tailscale serve`)
+
+Phones only install a real app (and keep the screen on) over HTTPS. `tailscale serve` gives Peephole an `https://<pc>.<tailnet>.ts.net` address with a valid certificate, visible only inside your tailnet. No port is opened on the router.
+
+1. In the Tailscale admin console, under **DNS**, turn on **MagicDNS** and **HTTPS Certificates** (once).
+2. On the PC: `tailscale serve --bg 4173`
+3. Restart Peephole and open `https://<pc>.<tailnet>.ts.net` on the phone (the address shows in `tailscale serve status`). iPhone: Safari, Share, **Add to Home Screen**. Android: Chrome menu, **Install app**.
+
+Peephole only accepts its own machine name (read from `tailscale status`), never other `.ts.net` hosts. **Do not use `tailscale funnel`**: it puts the camera on the open internet. Peephole refuses requests that arrive through Funnel anyway. To stop: `tailscale serve reset`.
+
+The service worker caches nothing: pages, `/api`, video and snapshots always come from the PC, behind the password. Without a connection the app shows "no connection to Peephole" instead of the browser error page.
+
+### Battery saver mode
+
+The moon button on the video. The choice is remembered on that device.
+
+- Black screen, dimmed video, controls hide after 3 s (tap to bring them back).
+- Keeps the screen on (Wake Lock) only while the app is open and visible. On older iPhones without Wake Lock, set **Settings > Display & Brightness > Auto-Lock** to "Never" while using it.
+- Stops the video when the app goes to the background (screen locked, other app) and reconnects on its own when you come back.
+- Uses the camera substream (low resolution) when Peephole knows how to build it (iCSee/Xiongmai, Hikvision, Dahua/Intelbras). Otherwise it stays on the main stream and says so in the status.
+
+Battery numbers: _pending, measured with the test camera (1 h, saver on and off)._
+
 ### Alerts (Telegram or e-mail)
 
 Click the bell. Peephole checks the camera every 30 s and only calls it "offline" after 2 failures in a row. At most one offline alert every 10 min.
@@ -96,11 +121,12 @@ Click the dashed square, drag on the image to draw up to 3 areas and name them (
 
 Peephole shows the inside of someone's home, so the rules are strict and tested (`npm test`):
 
-1. **Never listens on all interfaces.** Only `127.0.0.1` and the Tailscale IP. The LAN IP only when you turn LAN mode on.
+1. **Never listens on all interfaces.** Only `127.0.0.1` and the Tailscale IP. The LAN IP only when you turn LAN mode on. HTTPS comes from `tailscale serve` (tailnet only); Funnel requests are refused.
 2. **No UPnP, NAT-PMP, mDNS or SSDP**, not even in transitive dependencies. A test fails if one shows up.
 3. **No default password.** The first visit asks you to create one. The session secret is generated per install and stays on your machine.
 4. **Host/Origin allowlist** on every request and WebSocket, which blocks DNS rebinding.
 5. **Motion detection stays home.** The comparison photos live only in memory, are never written to disk and never leave the PC; no route returns an image.
+6. **Nothing cached on the phone.** The service worker never stores pages, `/api`, video or snapshots.
 
 Check it yourself:
 

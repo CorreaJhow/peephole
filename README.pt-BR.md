@@ -45,6 +45,8 @@ A URL da câmera (com usuário e senha) nunca sai do servidor. O navegador só r
 - Ao vivo no navegador, funciona no celular
 - Tela cheia (botão, toque duplo ou `F`), modo "preencher a tela" e controles que somem sozinhos
 - Instala como app de computador (Chrome/Edge: "Instalar app"), com janela e ícone próprios
+- Instala como app no celular (iPhone: "Adicionar à Tela de Início"; Android: "Instalar app") pelo HTTPS do `tailscale serve`
+- Modo economia pra deixar o celular ligado como monitor: tela preta, tela sempre acesa, vídeo para em segundo plano e usa o fluxo leve da câmera
 - Janela flutuante pequena que fica por cima das outras (picture-in-picture)
 - Botão de som (começa mudo)
 - Aviso no Telegram ou por e-mail quando a câmera cai e quando volta (vem desligado; a mensagem só leva o horário, sem IP, endereço ou imagem)
@@ -75,6 +77,29 @@ Sem câmera por perto? `npm run camera-fake` sobe uma câmera RTSP de teste em `
 2. Reinicie o Peephole. Ele acha o IP do Tailscale e passa a escutar nele também.
 3. No celular, abra `http://<ip-tailscale-do-pc>:4173`.
 
+### App no celular (HTTPS com `tailscale serve`)
+
+O celular só instala app de verdade (e só deixa a tela acesa) com HTTPS. O `tailscale serve` dá ao Peephole um endereço `https://<pc>.<tailnet>.ts.net` com certificado válido, visível só dentro da sua rede Tailscale. Nenhuma porta é aberta no roteador.
+
+1. No painel do Tailscale, em **DNS**, ligue **MagicDNS** e **HTTPS Certificates** (uma vez só).
+2. No PC: `tailscale serve --bg 4173`
+3. Reinicie o Peephole e abra `https://<pc>.<tailnet>.ts.net` no celular (o endereço aparece em `tailscale serve status`). iPhone: Safari, Compartilhar, **Adicionar à Tela de Início**. Android: menu do Chrome, **Instalar app**.
+
+O Peephole só aceita o nome da própria máquina (lido do `tailscale status`), nunca outro `.ts.net`. **Não use `tailscale funnel`**: ele põe a câmera na internet aberta. O Peephole recusa o que chega pelo Funnel de qualquer jeito. Pra desligar: `tailscale serve reset`.
+
+O service worker não guarda nada em cache: página, `/api`, vídeo e fotos sempre vêm do PC, atrás da senha. Sem conexão, o app mostra "sem conexão com o Peephole" em vez da tela de erro do navegador.
+
+### Modo economia
+
+Botão da lua em cima do vídeo. A escolha fica lembrada no aparelho.
+
+- Tela preta, vídeo mais escuro e controles que somem em 3 s (toque pra voltar).
+- Mantém a tela acesa (Wake Lock) só com o app aberto e visível. Em iPhone antigo sem Wake Lock, ponha **Ajustes > Tela e Brilho > Bloqueio Automático** em "Nunca" enquanto usa.
+- Para o vídeo quando o app vai pro fundo (tela bloqueada, outro app) e reconecta sozinho quando você volta.
+- Usa o fluxo leve da câmera (substream, resolução baixa) quando o Peephole sabe montar (iCSee/Xiongmai, Hikvision, Dahua/Intelbras). Se não, fica no principal e avisa no status.
+
+Consumo de bateria: _pendente, medido com a câmera de teste (1 h, com e sem o modo economia)._
+
 ### Avisos (Telegram ou e-mail)
 
 Clique no sino. O Peephole confere a câmera a cada 30 s e só considera "fora do ar" depois de 2 falhas seguidas. No máximo um aviso de queda a cada 10 min.
@@ -96,11 +121,12 @@ Clique no quadrado tracejado, arraste na imagem pra marcar até 3 áreas e dê u
 
 O Peephole mostra o lado de dentro da casa de alguém, então as regras são rígidas e testadas (`npm test`):
 
-1. **Nunca escuta em todas as interfaces.** Só `127.0.0.1` e o IP do Tailscale. O IP da rede local só quando você liga o modo rede local.
+1. **Nunca escuta em todas as interfaces.** Só `127.0.0.1` e o IP do Tailscale. O IP da rede local só quando você liga o modo rede local. O HTTPS vem do `tailscale serve` (só a sua rede Tailscale); o que chega pelo Funnel é recusado.
 2. **Sem UPnP, NAT-PMP, mDNS ou SSDP**, nem em dependência transitiva. Um teste quebra se aparecer.
 3. **Sem senha padrão.** O primeiro acesso pede pra você criar uma. O segredo da sessão é gerado por instalação e fica na sua máquina.
 4. **Allowlist de Host/Origin** em toda requisição e WebSocket, o que bloqueia DNS rebinding.
 5. **A detecção de movimento não sai de casa.** As fotos de comparação ficam só na memória, nunca vão pro disco nem saem do PC; nenhuma rota devolve imagem.
+6. **Nada fica salvo no celular.** O service worker nunca guarda página, `/api`, vídeo nem foto.
 
 Confira você mesmo:
 
