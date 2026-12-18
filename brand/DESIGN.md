@@ -27,7 +27,7 @@ components:
 # DESIGN.md — Peephole
 
 > Contrato visual do site (Vercel), do README e das peças dos posts. O app usa os mesmos tokens.
-> Proposta de 18/12/2026, aguardando o OK do Jhow.
+> Aprovada pelo Jhow em 18/12/2026.
 
 ## 1. Produto
 - **O que é:** visualizador ao vivo, leve e open source (MIT), pra câmeras IP de casa (RTSP/ONVIF, iCSee/Xiongmai). Funciona no PC, no celular e na TV, e só fica acessível pela sua rede ou pelo Tailscale.
@@ -87,7 +87,7 @@ components:
 
 ## 6. Espaço, grid e raios
 - Base 4 px. Seções com 112 px no desktop e 72 px no celular.
-- Grid de 12 colunas: hero 5/7 (texto/produto), segurança 7/5.
+- Grid de 12 colunas: hero 6/6 (texto/produto; 5/7 quebrava o título em 4 linhas), segurança 7/5.
 - Raios: 6 px em botão, código e card. 999 px só no ponto ao vivo e nas tags. Sombra nenhuma.
 
 ## 7. Movimento
