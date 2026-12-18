@@ -71,27 +71,34 @@ function page(title, body) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peephole — ${title}</title><link rel="icon" href="${FAVICON}">
   <style>
+    @font-face{font-family:"Schibsted Grotesk";font-weight:700;font-display:swap;src:url(/fonts/schibsted-grotesk-latin-700-normal.woff2) format("woff2")}
+    @font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+    @font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+    @font-face{font-family:"IBM Plex Mono";font-weight:500;font-display:swap;src:url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F0E0C;color:#EFEAE0;font:16px/1.5 system-ui,sans-serif}
-    main{width:min(360px,90vw);display:flex;flex-direction:column;gap:14px}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.03em;margin-bottom:12px}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F0E0C;color:#EFEAE0;font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+    main{width:min(380px,90vw);display:flex;flex-direction:column;gap:14px}
+    .brand{display:flex;align-items:center;gap:10px;font:700 22px/1 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:-.03em;margin-bottom:28px}
     .brand svg{width:34px;height:34px}
-    h1{font-size:20px;margin:0} p{margin:0;color:#8C857A}
-    form{display:flex;flex-direction:column;gap:10px}
-    input,button{font:inherit;padding:12px;border-radius:6px}
+    .kicker{font:500 12px/1 "IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;color:#8C857A}
+    h1{font:700 32px/1.05 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:-.02em;margin:0} p{margin:0;color:#8C857A}
+    form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+    input,button{font:inherit;padding:13px 14px;border-radius:4px}
     input{background:#1A1815;color:inherit;border:1px solid #2A2722}
-    input:focus{outline:2px solid #D9A441;outline-offset:1px}
+    input:focus{outline:2px solid #D9A441;outline-offset:1px;border-color:transparent}
     button{background:#D9A441;color:#0F0E0C;border:0;font-weight:600;cursor:pointer}
+    button:hover{background:#E4B55A}
     .error{color:#FF6B6B}
+    .foot{margin-top:28px;font:500 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:#8C857A}
   </style></head>
-  <body><main><div class="brand">${LOGO}peephole</div>${body}</main></body></html>`;
+  <body><main><div class="brand">${LOGO}peephole</div>${body}<p class="foot">Sem nuvem. Sem porta aberta no roteador.</p></main></body></html>`;
 }
 
 function setupPage(error) {
   return page(
     "criar senha",
-    `<h1>Primeiro acesso</h1>
-    <p>Crie uma senha pra proteger o Peephole (mínimo 8 caracteres).</p>
+    `<p class="kicker">Primeiro acesso</p><h1>Crie sua senha</h1>
+    <p>Ela protege as suas câmeras. Mínimo de 8 caracteres.</p>
     ${error ? `<p class="error">${error}</p>` : ""}
     <form method="POST" action="/setup">
       <input type="password" name="senha" minlength="8" required autofocus aria-label="Nova senha">
@@ -103,7 +110,7 @@ function setupPage(error) {
 function loginPage(error) {
   return page(
     "login",
-    `<h1>Entrar</h1>
+    `<p class="kicker">Acesso protegido</p><h1>Entrar</h1>
     ${error ? `<p class="error">${error}</p>` : ""}
     <form method="POST" action="/login">
       <input type="password" name="senha" required autofocus aria-label="Senha">

@@ -42,7 +42,9 @@ The camera URL (with its user and password) never leaves the server. The browser
 
 ## Features
 
-- Live view in the browser, fullscreen, works on phones
+- Live view in the browser, works on phones
+- Fullscreen (button, double tap or `F`), "fill the screen" mode, controls that hide themselves
+- Installs as a desktop app (Chrome/Edge: "Install app"), own window and taskbar icon
 - Pan/tilt arrows (ONVIF PTZ) and saved positions
 - Side-by-side mode for dual-lens cameras that send both lenses stacked in one stream
 - "Check connection" and "Reconnect" buttons

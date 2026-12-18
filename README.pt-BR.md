@@ -42,7 +42,9 @@ A URL da câmera (com usuário e senha) nunca sai do servidor. O navegador só r
 
 ## O que faz
 
-- Ao vivo no navegador, em tela cheia, funciona no celular
+- Ao vivo no navegador, funciona no celular
+- Tela cheia (botão, toque duplo ou `F`), modo "preencher a tela" e controles que somem sozinhos
+- Instala como app de computador (Chrome/Edge: "Instalar app"), com janela e ícone próprios
 - Setas pra mexer a câmera (PTZ via ONVIF) e posições salvas
 - Modo lado a lado pra câmeras de duas lentes que mandam as duas empilhadas no mesmo vídeo
 - Botões "validar conexão" e "reconectar"

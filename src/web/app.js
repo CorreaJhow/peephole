@@ -6,8 +6,10 @@ const status = document.getElementById("status");
 
 const healthBtn = document.getElementById("health-btn");
 
+const statusText = status.querySelector("span");
 function setStatus(text, kind = "") {
-  status.textContent = text;
+  statusText.textContent = text;
+  status.title = text;
   status.className = `status ${kind}`;
 }
 
@@ -54,7 +56,8 @@ function showPlayer() {
   el.background = true;
   el.src = "/api/ws";
   player.replaceChildren(el);
-  setStatus("ao vivo");
+  loading.classList.remove("done");
+  setStatus("conectando…");
   applyLayout();
   loadPtz();
 }
@@ -69,9 +72,23 @@ function showForm() {
   setStatus("sem câmera");
 }
 
+// Olho mágico de "conectando" some quando o primeiro quadro toca.
+// Eventos de mídia não sobem na árvore, mas chegam no ancestral pela fase de captura.
+const loading = document.getElementById("loading");
+player.addEventListener(
+  "playing",
+  (e) => {
+    e.target.controls = false; // os botões do Peephole já cobrem; a barra nativa só polui
+    loading.classList.add("done");
+    if (statusText.textContent === "conectando…") setStatus("ao vivo", "live");
+  },
+  true,
+);
+
 // Lente dupla: a câmera manda as duas imagens empilhadas num vídeo só.
 // "Lado a lado" redesenha a metade de cima e a de baixo num canvas largo.
 const layoutSel = document.getElementById("layout");
+const layoutBtns = layoutSel.querySelectorAll("[data-layout]");
 const canvas = document.getElementById("side-canvas");
 const ctx = canvas.getContext("2d");
 layoutSel.value = localStorage.getItem("peephole.layout") === "side" ? "side" : "stack";
@@ -98,6 +115,7 @@ function drawSide() {
 
 function applyLayout() {
   const side = layoutSel.value === "side";
+  for (const b of layoutBtns) b.setAttribute("aria-pressed", String(b.dataset.layout === layoutSel.value));
   canvas.hidden = !side;
   player.classList.toggle("behind", side);
   if (side && !drawing) {
@@ -105,9 +123,27 @@ function applyLayout() {
     requestAnimationFrame(drawSide);
   }
 }
-layoutSel.addEventListener("change", () => {
-  localStorage.setItem("peephole.layout", layoutSel.value);
-  applyLayout();
+for (const b of layoutBtns) {
+  b.addEventListener("click", () => {
+    layoutSel.value = b.dataset.layout;
+    localStorage.setItem("peephole.layout", layoutSel.value);
+    applyLayout();
+  });
+}
+
+// Preencher: corta as bordas pra ocupar a tela toda (bom no celular deitado).
+const fitBtn = document.getElementById("fit-btn");
+function applyFit(on) {
+  stage.classList.toggle("fill", on);
+  fitBtn.setAttribute("aria-pressed", String(on));
+  fitBtn.querySelector("use").setAttribute("href", on ? "#i-fit" : "#i-fill");
+  fitBtn.title = on ? "Mostrar a imagem inteira" : "Preencher a tela (corta as bordas)";
+}
+applyFit(localStorage.getItem("peephole.fill") === "1");
+fitBtn.addEventListener("click", () => {
+  const on = !stage.classList.contains("fill");
+  localStorage.setItem("peephole.fill", on ? "1" : "0");
+  applyFit(on);
 });
 
 // Tela cheia: API do navegador quando existe; no iPhone (que não deixa div em tela cheia)
@@ -134,6 +170,29 @@ fsBtn.addEventListener("click", toggleFullscreen);
 stage.addEventListener("dblclick", (e) => {
   if (!e.target.closest("#ptz, .stage-btns")) toggleFullscreen();
 });
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "f" || e.key === "F") && !stage.hidden && !e.target.closest?.("input, select, textarea")) toggleFullscreen();
+});
+
+// Em tela cheia os controles somem depois de 3 s parado e voltam ao mexer o mouse ou tocar.
+const isFull = () => Boolean(fsElement()) || document.body.classList.contains("pseudo-fs");
+let idleTimer;
+function wake() {
+  stage.classList.remove("idle");
+  clearTimeout(idleTimer);
+  if (isFull()) idleTimer = setTimeout(() => !moving && stage.classList.add("idle"), 3000);
+}
+for (const ev of ["pointermove", "pointerdown", "keydown"]) stage.addEventListener(ev, wake);
+document.addEventListener("keydown", wake);
+function onFullChange() {
+  const full = isFull();
+  fsBtn.querySelector("use").setAttribute("href", full ? "#i-fs-exit" : "#i-fs");
+  fsBtn.setAttribute("aria-label", full ? "Sair da tela cheia" : "Tela cheia");
+  wake();
+}
+document.addEventListener("fullscreenchange", onFullChange);
+document.addEventListener("webkitfullscreenchange", onFullChange);
+new MutationObserver(onFullChange).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
 const reconnectBtn = document.getElementById("reconnect-btn");
 reconnectBtn.addEventListener("click", async () => {
@@ -169,16 +228,33 @@ async function ptzPost(path, body) {
   return res.ok ? data : null;
 }
 
+const padBtn = (dir) => ptzBox.querySelector(`[data-dir="${dir}"]`);
 function startMove(dir) {
   if (moving === dir) return;
+  if (moving) padBtn(moving).classList.remove("on");
   moving = dir;
+  padBtn(dir).classList.add("on");
   ptzPost("/api/ptz/move", { dir });
 }
 function stopMove() {
   if (!moving) return;
+  padBtn(moving).classList.remove("on");
   moving = null;
   ptzPost("/api/ptz/stop");
 }
+
+// Esconder as setas deixa o vídeo limpo; a escolha fica salva neste aparelho.
+const ptzToggle = document.getElementById("ptz-toggle");
+function applyPtzVisible(on) {
+  stage.classList.toggle("no-ptz", !on);
+  ptzToggle.setAttribute("aria-pressed", String(on));
+}
+applyPtzVisible(localStorage.getItem("peephole.ptz") !== "0");
+ptzToggle.addEventListener("click", () => {
+  const on = stage.classList.contains("no-ptz");
+  localStorage.setItem("peephole.ptz", on ? "1" : "0");
+  applyPtzVisible(on);
+});
 
 for (const btn of ptzBox.querySelectorAll("[data-dir]")) {
   btn.addEventListener("pointerdown", (e) => {
@@ -228,9 +304,11 @@ async function loadPtz() {
   try {
     const r = await (await fetch("/api/ptz")).json();
     ptzBox.hidden = !r.supported;
+    ptzToggle.hidden = !r.supported;
     if (r.supported) renderPresets(r.presets);
   } catch {
     ptzBox.hidden = true;
+    ptzToggle.hidden = true;
   }
 }
 
@@ -277,6 +355,25 @@ lanBox.addEventListener("change", async () => {
     lanBox.disabled = false;
   }
 });
+// (registrado antes dos awaits do fim do arquivo, pra não perder o evento)
+// App de computador (PWA): Chrome/Edge oferecem instalar; abre em janela própria com ícone.
+// Só aparece em contexto seguro (127.0.0.1/localhost), que é onde o navegador permite.
+const installBtn = document.getElementById("install-btn");
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  installBtn.hidden = false;
+});
+installBtn.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installBtn.hidden = true;
+});
+window.addEventListener("appinstalled", () => (installBtn.hidden = true));
+
 showLan(await (await fetch("/api/settings")).json());
 
 const { configured } = await (await fetch("/api/camera")).json();

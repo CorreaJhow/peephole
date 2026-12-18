@@ -41,6 +41,8 @@ app.disable("x-powered-by");
 app.use(hostGuard(allowedHosts));
 app.use(sessionMiddleware);
 
+// Fontes (OFL) são públicas pra tela de login usar; o static fica preso em web/fonts.
+app.use("/fonts", express.static(path.join(webDir, "fonts"), { index: false, fallthrough: false, maxAge: "30d" }));
 setupRoutes(app, config);
 app.use(requireAuth(config));
 
