@@ -1,0 +1,103 @@
+<p align="center">
+  <img src="brand/logo.svg" alt="Logo do Peephole" width="72" height="72" />
+</p>
+
+<h1 align="center">Peephole</h1>
+
+<p align="center"><b>Suas câmeras. Sua rede. Mais ninguém.</b></p>
+
+<p align="center">
+  <a href="README.md">English</a> | <b>Português (BR)</b>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="Licença: MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-D9A441?style=flat-square&labelColor=1A1815" /></a>
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-D9A441?style=flat-square&labelColor=1A1815" />
+  <img alt="Windows" src="https://img.shields.io/badge/plataforma-Windows-D9A441?style=flat-square&labelColor=1A1815" />
+</p>
+
+Visualizador leve e open source de câmeras IP de casa (RTSP/ONVIF, incluindo iCSee/Xiongmai). Roda no seu PC e você assiste em qualquer navegador: PC, celular ou TV. **Sem nuvem, sem conta, sem abrir porta no roteador.**
+
+<p align="center">
+  <img src="site/public/app.jpg" alt="Peephole mostrando uma câmera ao vivo com as setas de PTZ ao lado" width="100%" />
+</p>
+<p align="center"><sub>Print feito com a câmera de teste (<code>npm run camera-fake</code>), não com uma casa de verdade.</sub></p>
+
+## Por quê
+
+Apps de câmera como o iCSee são pesados, cheios de anúncio e passam o seu vídeo pelo servidor de outra empresa só pra mostrar a sua própria sala. O Peephole faz uma coisa só, ver ao vivo, e deixa tudo na sua máquina:
+
+- **Atraso baixo.** O vídeo é remuxado (não recodificado) pelo [go2rtc](https://github.com/AlexxIT/go2rtc) e tocado via MSE. Menos de um segundo na prática.
+- **Leve.** Um processo Node e um binário. A gravação continua com o app da câmera ou o NVR.
+- **Acesso de fora sem se expor.** Fora de casa você entra pelo [Tailscale](https://tailscale.com), uma rede privada entre os seus próprios aparelhos. Nada fica escutando na internet.
+
+## Como funciona
+
+```
+câmera (RTSP) ──► go2rtc (só 127.0.0.1) ──► servidor Peephole ──► seu navegador
+                                            login + checagem de Host/Origin
+```
+
+A URL da câmera (com usuário e senha) nunca sai do servidor. O navegador só recebe o vídeo, depois do login.
+
+## O que faz
+
+- Ao vivo no navegador, em tela cheia, funciona no celular
+- Setas pra mexer a câmera (PTZ via ONVIF) e posições salvas
+- Modo lado a lado pra câmeras de duas lentes que mandam as duas empilhadas no mesmo vídeo
+- Botões "validar conexão" e "reconectar"
+- Modo rede local opcional pra TV (vem desligado)
+
+## Começando
+
+Requisitos: Windows 10/11, [Node.js 22+](https://nodejs.org).
+
+```bash
+git clone https://github.com/CorreaJhow/peephole.git
+cd peephole
+npm run setup     # instala as dependências e baixa o go2rtc (com SHA256 conferido)
+npm start
+```
+
+Abra http://127.0.0.1:4173, crie sua senha e cole o endereço RTSP da câmera (no iCSee/Xiongmai costuma ser `rtsp://<ip-da-camera>:554/...`, confira o do seu modelo).
+
+Sem câmera por perto? `npm run camera-fake` sobe uma câmera RTSP de teste em `rtsp://127.0.0.1:8554/fake` (precisa do [ffmpeg](https://ffmpeg.org)).
+
+### Vendo pelo celular
+
+1. Instale o Tailscale no PC e no celular, na mesma conta.
+2. Reinicie o Peephole. Ele acha o IP do Tailscale e passa a escutar nele também.
+3. No celular, abra `http://<ip-tailscale-do-pc>:4173`.
+
+## Segurança
+
+O Peephole mostra o lado de dentro da casa de alguém, então as regras são rígidas e testadas (`npm test`):
+
+1. **Nunca escuta em todas as interfaces.** Só `127.0.0.1` e o IP do Tailscale. O IP da rede local só quando você liga o modo rede local.
+2. **Sem UPnP, NAT-PMP, mDNS ou SSDP**, nem em dependência transitiva. Um teste quebra se aparecer.
+3. **Sem senha padrão.** O primeiro acesso pede pra você criar uma. O segredo da sessão é gerado por instalação e fica na sua máquina.
+4. **Allowlist de Host/Origin** em toda requisição e WebSocket, o que bloqueia DNS rebinding.
+
+Confira você mesmo:
+
+```bash
+curl -i -H "Host: evil.example" http://127.0.0.1:4173/   # 403
+curl -i http://127.0.0.1:4173/                           # 302 -> /login
+```
+
+Achou um problema? Reporte em particular: veja o [SECURITY.md](SECURITY.md).
+
+## Limites
+
+- Só ao vivo, sem gravação (de propósito).
+- Uma câmera por enquanto. Várias câmeras estão nos planos.
+- Só Windows por enquanto (o download do go2rtc está fixado na versão Windows).
+- Testado com uma câmera Xiongmai XM535 de duas lentes. Outras câmeras RTSP/ONVIF devem funcionar; o sentido do PTZ pode variar por marca.
+
+## Contribuindo
+
+Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As regras de segurança de lá não se negociam.
+
+## Licença
+
+[MIT](LICENSE) · feito por Jhonatas Correa

@@ -1,0 +1,103 @@
+<p align="center">
+  <img src="brand/logo.svg" alt="Peephole logo" width="72" height="72" />
+</p>
+
+<h1 align="center">Peephole</h1>
+
+<p align="center"><b>Your cameras. Your network. Nobody else.</b></p>
+
+<p align="center">
+  <b>English</b> | <a href="README.pt-BR.md">Português (BR)</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-D9A441?style=flat-square&labelColor=1A1815" /></a>
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-D9A441?style=flat-square&labelColor=1A1815" />
+  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-D9A441?style=flat-square&labelColor=1A1815" />
+</p>
+
+A lightweight, open-source live viewer for home IP cameras (RTSP/ONVIF, including iCSee/Xiongmai). It runs on your PC and you watch in any browser: PC, phone or TV. **No cloud, no account, no port opened on your router.**
+
+<p align="center">
+  <img src="site/public/app.jpg" alt="Peephole showing a live camera with the PTZ arrows on the side" width="100%" />
+</p>
+<p align="center"><sub>Screenshot made with the built-in test camera (<code>npm run camera-fake</code>), not a real home.</sub></p>
+
+## Why
+
+Camera apps like iCSee are heavy, full of ads and send your video through someone else's servers just to show you your own living room. Peephole does one thing, live view, and keeps it on your machine:
+
+- **Low latency.** Video is remuxed (not re-encoded) by [go2rtc](https://github.com/AlexxIT/go2rtc) and played over MSE. Under a second in practice.
+- **Small.** One Node process plus one binary. Recording stays with your camera app or NVR.
+- **Remote access without exposure.** Away from home you connect through [Tailscale](https://tailscale.com), a private network between your own devices. Nothing listens on the internet.
+
+## How it works
+
+```
+camera (RTSP) ──► go2rtc (127.0.0.1 only) ──► Peephole server ──► your browser
+                                              login + Host/Origin check
+```
+
+The camera URL (with its user and password) never leaves the server. The browser only gets the video stream, after login.
+
+## Features
+
+- Live view in the browser, fullscreen, works on phones
+- Pan/tilt arrows (ONVIF PTZ) and saved positions
+- Side-by-side mode for dual-lens cameras that send both lenses stacked in one stream
+- "Check connection" and "Reconnect" buttons
+- Optional LAN mode for smart TVs (off by default)
+
+## Quick start
+
+Requirements: Windows 10/11, [Node.js 22+](https://nodejs.org).
+
+```bash
+git clone https://github.com/CorreaJhow/peephole.git
+cd peephole
+npm run setup     # installs dependencies and downloads go2rtc (SHA256 checked)
+npm start
+```
+
+Open http://127.0.0.1:4173, create your password and paste your camera's RTSP address (for iCSee/Xiongmai it is usually `rtsp://<camera-ip>:554/...`, check your model).
+
+No camera at hand? `npm run camera-fake` starts a test RTSP camera at `rtsp://127.0.0.1:8554/fake` (needs [ffmpeg](https://ffmpeg.org)).
+
+### Watching from your phone
+
+1. Install Tailscale on the PC and on the phone, same account.
+2. Restart Peephole. It detects the Tailscale IP and starts listening on it too.
+3. On the phone, open `http://<pc-tailscale-ip>:4173`.
+
+## Security
+
+Peephole shows the inside of someone's home, so the rules are strict and tested (`npm test`):
+
+1. **Never listens on all interfaces.** Only `127.0.0.1` and the Tailscale IP. The LAN IP only when you turn LAN mode on.
+2. **No UPnP, NAT-PMP, mDNS or SSDP**, not even in transitive dependencies. A test fails if one shows up.
+3. **No default password.** The first visit asks you to create one. The session secret is generated per install and stays on your machine.
+4. **Host/Origin allowlist** on every request and WebSocket, which blocks DNS rebinding.
+
+Check it yourself:
+
+```bash
+curl -i -H "Host: evil.example" http://127.0.0.1:4173/   # 403
+curl -i http://127.0.0.1:4173/                           # 302 -> /login
+```
+
+Found a problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+## Limits
+
+- Live view only, no recording (by design).
+- One camera for now. Multi-camera is planned.
+- Windows only for now (the go2rtc download is pinned to the Windows build).
+- Tested with a Xiongmai XM535 dual-lens camera. Other RTSP/ONVIF cameras should work; PTZ direction may vary by brand.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). Security rules there are non-negotiable.
+
+## License
+
+[MIT](LICENSE) · made by Jhonatas Correa
