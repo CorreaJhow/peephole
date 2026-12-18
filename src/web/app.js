@@ -56,6 +56,7 @@ function showPlayer() {
   el.background = true;
   el.src = "/api/ws";
   player.replaceChildren(el);
+  if (el.video) el.video.muted = !soundWanted; // antes de tocar, pra não dar um estalo de áudio
   loading.classList.remove("done");
   setStatus("conectando…");
   applyLayout();
@@ -130,6 +131,43 @@ for (const b of layoutBtns) {
     applyLayout();
   });
 }
+
+// Som: começa mudo (câmera costuma ter chiado). Ligar fica salvo neste aparelho.
+// Se o navegador bloquear som sem clique, o player emudece sozinho e o botão acompanha.
+const soundBtn = document.getElementById("sound-btn");
+let soundWanted = localStorage.getItem("peephole.sound") === "1";
+function showSound(on) {
+  soundBtn.setAttribute("aria-pressed", String(on));
+  soundBtn.querySelector("use").setAttribute("href", on ? "#i-sound" : "#i-mute");
+  soundBtn.title = soundBtn.ariaLabel = on ? "Desligar som" : "Ligar som";
+}
+showSound(false);
+player.addEventListener("volumechange", (e) => showSound(!e.target.muted), true);
+soundBtn.addEventListener("click", () => {
+  const v = player.querySelector("video");
+  soundWanted = !(v ? !v.muted : soundWanted);
+  localStorage.setItem("peephole.sound", soundWanted ? "1" : "0");
+  if (v) {
+    v.muted = !soundWanted;
+    if (soundWanted) v.play().catch(() => {});
+  }
+  showSound(soundWanted);
+});
+
+// Janela flutuante (picture-in-picture): o vídeo vira uma janelinha que fica por cima
+// das outras, num canto da tela. Recurso do próprio navegador, sem instalar nada.
+const pipBtn = document.getElementById("pip-btn");
+pipBtn.hidden = !document.pictureInPictureEnabled;
+pipBtn.addEventListener("click", async () => {
+  const v = player.querySelector("video");
+  if (!v) return;
+  try {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else await v.requestPictureInPicture();
+  } catch {
+    setStatus("janela flutuante indisponível aqui", "fail");
+  }
+});
 
 // Preencher: corta as bordas pra ocupar a tela toda (bom no celular deitado).
 const fitBtn = document.getElementById("fit-btn");
