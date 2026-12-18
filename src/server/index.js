@@ -1,11 +1,29 @@
 import express from "express";
+import session from "express-session";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadConfig } from "./config.js";
+import { setupRoutes, requireAuth } from "./auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
 
+const config = loadConfig();
+
 const app = express();
+
+app.use(
+  session({
+    secret: config.sessionSecret,
+    name: "peephole.sid",
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: "strict" },
+  })
+);
+
+setupRoutes(app, config);
+app.use(requireAuth(config));
 app.use(express.static(webDir));
 
 const PORT = process.env.PEEPHOLE_PORT ? Number(process.env.PEEPHOLE_PORT) : 4173;
