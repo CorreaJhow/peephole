@@ -31,9 +31,11 @@ Visualizador leve de câmeras IP de casa (RTSP/ONVIF), ao vivo, aberto na mesma 
 - Instalador de 1 clique (fica pra V3).
 - Detecção de movimento com IA/objeto (overkill pro MVP — ver pesquisa sobre Frigate).
 
-## Riscos / dúvidas em aberto
-- Confirmar stack definitiva (Node vs Python) no plan mode, olhando bibliotecas RTSP/ONVIF disponíveis e facilidade de empacotar depois num instalador Windows.
-- Confirmar se dá pra evitar qualquer dependência que faça UPnP por padrão (auditar transitivamente antes de fixar a lib de RTSP escolhida).
+## Stack (decidido no plan mode, 18/12/2026)
+- **Node.js** no servidor (Express + ws). Mesma linguagem que o Jhow já usa nos sites; facilita empacotar depois num instalador Windows.
+- **go2rtc** (binário único, MIT, usado pelo Frigate) como sidecar local: puxa o RTSP da câmera e serve WebRTC/MSE com latência baixa (sub-segundo), sem recodificar. Escuta só em `127.0.0.1`; só o servidor Node fala com ele, usuário nunca acessa direto.
+- **ONVIF**: V1 usa URL RTSP colada manualmente (o usuário já tem essa URL configurada hoje no iCSee). Descoberta automática via ONVIF (WS-Discovery) fica pra V2 — não bloqueia o critério 1, a câmera continua sendo RTSP/ONVIF.
+- Auditoria de dependências: nenhuma lib de UPnP/NAT-PMP/mDNS/SSDP (`nat-upnp`, `node-upnp`, `bonjour`, `node-ssdp`, `mdns`) entra no `package.json` — checagem automatizada nos testes (critérios 5 e 9).
 
 ## Conteúdo / lançamento (decidido com o Jhow, 18/12/2026)
 - Canais: só LinkedIn e Instagram do Jhow (sem Reddit/HN/Product Hunt por ora).

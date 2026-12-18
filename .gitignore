@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+
+# segredo/senha gerados por instalação — nunca vai pro repo
+config.json
+go2rtc.generated.yaml

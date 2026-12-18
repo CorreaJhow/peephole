@@ -1,0 +1,15 @@
+{
+  "name": "peephole",
+  "version": "0.0.1",
+  "description": "Visualizador leve de cameras IP de casa (RTSP/ONVIF), ao vivo, sem o peso do iCSee",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/server/index.js",
+  "scripts": {
+    "start": "node src/server/index.js",
+    "test": "node --test src/server/**/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
