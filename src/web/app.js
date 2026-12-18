@@ -4,22 +4,54 @@ const form = document.getElementById("camera-form");
 const player = document.getElementById("player");
 const status = document.getElementById("status");
 
+const healthBtn = document.getElementById("health-btn");
+
+function setStatus(text, kind = "") {
+  status.textContent = text;
+  status.className = `status ${kind}`;
+}
+
+function videoStalled() {
+  const v = player.querySelector("video");
+  return !v || v.readyState < 2 || v.paused;
+}
+
+healthBtn.addEventListener("click", async () => {
+  healthBtn.disabled = true;
+  setStatus("validando…");
+  try {
+    const r = await (await fetch("/api/camera/health")).json();
+    if (r.ok) {
+      if (r.restarted || videoStalled()) showPlayer();
+      setStatus(`conectada · ${r.ms} ms${r.restarted ? " · reiniciada" : ""}`, "ok");
+    } else {
+      setStatus(`sem sinal: ${r.error}`, "fail");
+    }
+  } catch {
+    setStatus("Peephole fora do ar", "fail");
+  } finally {
+    healthBtn.disabled = false;
+  }
+});
+
 function showPlayer() {
   form.hidden = true;
   player.hidden = false;
+  healthBtn.hidden = false;
   const el = document.createElement("video-stream");
   // Só MSE: WebRTC exigiria o go2rtc abrir portas UDP fora do loopback (critério 5).
   el.mode = "mse";
   el.background = true;
   el.src = "/api/ws";
   player.replaceChildren(el);
-  status.textContent = "ao vivo";
+  setStatus("ao vivo");
 }
 
 function showForm() {
   player.hidden = true;
   form.hidden = false;
-  status.textContent = "sem câmera";
+  healthBtn.hidden = true;
+  setStatus("sem câmera");
 }
 
 form.addEventListener("submit", async (e) => {

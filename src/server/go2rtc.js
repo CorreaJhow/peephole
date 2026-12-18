@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -73,6 +74,7 @@ export function createGo2rtc(configDir) {
     });
     fs.writeFileSync(pidFile, String(proc.pid));
     child = proc;
+    await waitForPort(GO2RTC_PORT, 5000);
   }
 
   function stop() {
@@ -85,7 +87,20 @@ export function createGo2rtc(configDir) {
     });
   }
 
-  return { start, stop, isRunning: () => child !== null };
+  return { start, stop };
+}
+
+async function waitForPort(port, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const open = await new Promise((resolve) => {
+      const s = net.connect(port, "127.0.0.1");
+      s.once("connect", () => (s.destroy(), resolve(true)));
+      s.once("error", () => (s.destroy(), resolve(false)));
+    });
+    if (open) return;
+    await new Promise((r) => setTimeout(r, 150));
+  }
 }
 
 function isAlive(pid) {

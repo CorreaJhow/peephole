@@ -8,6 +8,7 @@ import { setupRoutes, requireAuth } from "./auth.js";
 import { hostGuard, toSet } from "./hostGuard.js";
 import { createGo2rtc, isValidCameraUrl } from "./go2rtc.js";
 import { attachWsProxy } from "./wsProxy.js";
+import { checkCamera } from "./health.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
@@ -48,6 +49,17 @@ app.post("/api/camera", express.json({ limit: "4kb" }), async (req, res) => {
   saveConfig(config);
   await go2rtc.start(url);
   res.json({ configured: true });
+});
+
+// Se o go2rtc caiu, sobe de novo e testa outra vez antes de dizer que falhou.
+app.get("/api/camera/health", async (req, res) => {
+  if (!config.cameraUrl) return res.json({ ok: false, error: "Nenhuma câmera cadastrada." });
+  let result = await checkCamera();
+  if (result.down) {
+    await go2rtc.start(config.cameraUrl);
+    result = { ...(await checkCamera()), restarted: true };
+  }
+  res.json(result);
 });
 
 app.use(express.static(webDir));
