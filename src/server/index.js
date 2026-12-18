@@ -1,10 +1,9 @@
 import express from "express";
-import session from "express-session";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig, saveConfig, configDir } from "./config.js";
-import { setupRoutes, requireAuth } from "./auth.js";
+import { createSession, setupRoutes, requireAuth } from "./auth.js";
 import { hostGuard, toSet } from "./hostGuard.js";
 import { createGo2rtc, isValidCameraUrl, GO2RTC_PORT, STREAM } from "./go2rtc.js";
 import { attachWsProxy } from "./wsProxy.js";
@@ -31,13 +30,7 @@ const allowedHosts = toSet(["localhost", ...listenHosts, ...(tailscaleIps.length
 const go2rtc = createGo2rtc(configDir());
 await go2rtc.start(config.cameraUrl);
 
-const sessionMiddleware = session({
-  secret: config.sessionSecret,
-  name: "peephole.sid",
-  resave: false,
-  saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: "strict" },
-});
+const sessionMiddleware = createSession(config.sessionSecret);
 
 const app = express();
 app.disable("x-powered-by");

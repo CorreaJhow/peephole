@@ -1,11 +1,38 @@
 import bcrypt from "bcryptjs";
 import express from "express";
+import session from "express-session";
 import { saveConfig } from "./config.js";
 
 const PUBLIC_PATHS = new Set(["/setup", "/login"]);
 
+const COOKIE = "peephole.sid";
+
+// Sessão de 30 dias pro app do celular não pedir senha toda vez. Secure quando chega por
+// HTTPS (tailscale serve); "auto" lê o X-Forwarded-Proto só do proxy em loopback.
+export function createSession(secret) {
+  return session({
+    secret,
+    name: COOKIE,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: "strict", secure: "auto", maxAge: 30 * 24 * 60 * 60 * 1000 },
+  });
+}
+
 // Critério 7: sem credencial padrão — nada funciona até o usuário criar a própria senha.
 export function setupRoutes(app, config) {
+  app.set("trust proxy", "loopback"); // só o tailscale serve (127.0.0.1) pode dizer que é HTTPS
+
+  // Sair: apaga a sessão no servidor (cookie copiado não vale mais) e o cache do navegador.
+  app.post("/logout", (req, res) => {
+    const done = () => {
+      res.clearCookie(COOKIE, { httpOnly: true, sameSite: "strict" });
+      res.set("Clear-Site-Data", "\"cache\"");
+      res.redirect("/login");
+    };
+    req.session ? req.session.destroy(done) : done();
+  });
+
   app.get("/setup", (req, res) => {
     if (config.passwordHash) return res.redirect("/login");
     res.type("html").send(setupPage());

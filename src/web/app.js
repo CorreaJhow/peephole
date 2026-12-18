@@ -37,6 +37,9 @@ healthBtn.addEventListener("click", async () => {
   }
 });
 
+// Sair: o servidor apaga a sessão e volta pro login (POST, pra link de fora não deslogar ninguém).
+document.getElementById("logout-btn").addEventListener("click", () => document.getElementById("logout-form").submit());
+
 const changeBtn = document.getElementById("change-btn");
 changeBtn.addEventListener("click", () => {
   player.replaceChildren();
