@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,20 +40,59 @@ export function buildConfig(cameraUrl) {
 
 export function createGo2rtc(configDir) {
   const configFile = path.join(configDir, "go2rtc.generated.yaml");
+  const pidFile = path.join(configDir, "go2rtc.pid");
   let child = null;
 
-  function start(cameraUrl) {
-    stop();
+  // Se o Peephole morreu à força, o go2rtc antigo ficou órfão segurando a porta e a câmera.
+  async function killOrphan() {
+    let pid;
+    try {
+      pid = Number(fs.readFileSync(pidFile, "utf8"));
+    } catch {
+      return;
+    }
+    const list = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8" });
+    if (!list.includes(path.basename(BIN))) return;
+    try {
+      process.kill(pid);
+    } catch {
+      return;
+    }
+    for (let i = 0; i < 30 && isAlive(pid); i++) await new Promise((r) => setTimeout(r, 100));
+  }
+
+  // Espera o processo antigo sair antes de subir o novo, senão a porta ainda está ocupada.
+  async function start(cameraUrl) {
+    await stop();
+    await killOrphan();
     fs.writeFileSync(configFile, buildConfig(cameraUrl), { mode: 0o600 });
-    child = spawn(BIN, ["-config", configFile], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
-    child.stderr.on("data", (d) => process.stderr.write(`[go2rtc] ${d}`));
-    child.on("exit", () => (child = null));
+    const proc = spawn(BIN, ["-config", configFile], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+    proc.stderr.on("data", (d) => process.stderr.write(`[go2rtc] ${d}`));
+    proc.on("exit", () => {
+      if (child === proc) child = null;
+    });
+    fs.writeFileSync(pidFile, String(proc.pid));
+    child = proc;
   }
 
   function stop() {
-    if (child) child.kill();
+    const proc = child;
     child = null;
+    if (!proc || proc.exitCode !== null) return Promise.resolve();
+    return new Promise((resolve) => {
+      proc.once("exit", resolve);
+      proc.kill();
+    });
   }
 
   return { start, stop, isRunning: () => child !== null };
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }

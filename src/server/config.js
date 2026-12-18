@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 
-function configDir() {
+export function configDir() {
   const base = process.env.APPDATA || path.join(os.homedir(), ".config");
   return path.join(base, "peephole");
 }

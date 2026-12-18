@@ -4,9 +4,26 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Peephole</title>
+  <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-  <h1>Peephole</h1>
-  <p>Em construção.</p>
+  <header>
+    <strong>Peephole</strong>
+    <span id="status" class="status">…</span>
+  </header>
+
+  <main>
+    <form id="camera-form" hidden>
+      <h1>Conectar câmera</h1>
+      <p>Cole a URL RTSP da câmera. Ela fica salva só neste computador.</p>
+      <input id="camera-url" type="text" placeholder="rtsp://usuario:senha@192.168.1.10:554/..." autocomplete="off" required />
+      <button type="submit">Conectar</button>
+      <p id="camera-error" class="error"></p>
+    </form>
+
+    <div id="player" hidden></div>
+  </main>
+
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

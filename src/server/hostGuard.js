@@ -1,25 +1,28 @@
 // Critério 8 do SPEC: bloqueia DNS rebinding. Um site malicioso pode fazer o
 // navegador mandar request pro 127.0.0.1, mas o Host/Origin continua sendo o domínio dele.
+export function isAllowedRequest(headers, allowed) {
+  const host = stripPort(headers.host);
+  if (!host || !allowed.has(host)) return false;
+
+  const origin = headers.origin;
+  if (origin === undefined) return true;
+  try {
+    return allowed.has(new URL(origin).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 export function hostGuard(allowedHosts) {
-  const allowed = new Set([...allowedHosts].map((h) => h.toLowerCase()));
-
+  const allowed = toSet(allowedHosts);
   return (req, res, next) => {
-    const host = stripPort(req.headers.host);
-    if (!host || !allowed.has(host)) return res.status(403).send("Forbidden");
-
-    const origin = req.headers.origin;
-    if (origin !== undefined) {
-      let originHost;
-      try {
-        originHost = new URL(origin).hostname.toLowerCase();
-      } catch {
-        return res.status(403).send("Forbidden");
-      }
-      if (!allowed.has(originHost)) return res.status(403).send("Forbidden");
-    }
-
+    if (!isAllowedRequest(req.headers, allowed)) return res.status(403).send("Forbidden");
     next();
   };
+}
+
+export function toSet(hosts) {
+  return new Set([...hosts].map((h) => h.toLowerCase()));
 }
 
 function stripPort(hostHeader) {

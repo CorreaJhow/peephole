@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import express from "express";
 import { saveConfig } from "./config.js";
 
 const PUBLIC_PATHS = new Set(["/setup", "/login"]);
@@ -18,8 +19,7 @@ export function setupRoutes(app, config) {
     }
     config.passwordHash = bcrypt.hashSync(senha, 12);
     saveConfig(config);
-    req.session.authenticated = true;
-    res.redirect("/");
+    logIn(req, res);
   });
 
   app.get("/login", (req, res) => {
@@ -30,8 +30,17 @@ export function setupRoutes(app, config) {
   app.post("/login", express_text(), (req, res) => {
     const senha = (req.body?.senha || "").trim();
     if (!config.passwordHash || !bcrypt.compareSync(senha, config.passwordHash)) {
-      return res.status(401).type("html").send(loginPage("Senha incorreta."));
+      // Atraso fixo deixa chute de senha em massa impraticável.
+      return setTimeout(() => res.status(401).type("html").send(loginPage("Senha incorreta.")), 1000);
     }
+    logIn(req, res);
+  });
+}
+
+// Sessão nova no login: um cookie plantado antes do login não vira sessão autenticada.
+function logIn(req, res) {
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).send("Erro");
     req.session.authenticated = true;
     res.redirect("/");
   });
@@ -49,14 +58,7 @@ export function requireAuth(config) {
 }
 
 function express_text() {
-  return function parseFormBody(req, res, next) {
-    let body = "";
-    req.on("data", (chunk) => (body += chunk));
-    req.on("end", () => {
-      req.body = Object.fromEntries(new URLSearchParams(body));
-      next();
-    });
-  };
+  return express.urlencoded({ extended: false, limit: "2kb" });
 }
 
 function setupPage(error) {
