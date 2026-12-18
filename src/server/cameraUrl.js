@@ -13,3 +13,14 @@ export function buildXiongmaiUrl({ host, user = "admin", password = "", channel 
   const hostPort = h.includes(":") ? h : `${h}:554`;
   return `rtsp://${eu}:${ep}@${hostPort}/user=${eu}&password=${ep}&channel=${ch}&stream=${st}.sdp`;
 }
+
+// Fluxo leve (substream) das marcas mais comuns, pro modo economia. null = não sei montar.
+const SUB_PATTERNS = [
+  [/([&/]stream=)0(\.sdp)$/i, "$11$2"], // Xiongmai/iCSee
+  [/(\/Streaming\/Channels\/\d+)01$/i, "$102"], // Hikvision
+  [/([?&]subtype=)0(?=&|$)/i, "$11"], // Dahua/Intelbras
+];
+export function subStreamUrl(url) {
+  for (const [re, to] of SUB_PATTERNS) if (re.test(url || "")) return url.replace(re, to);
+  return null;
+}

@@ -11,7 +11,7 @@ import { attachWsProxy } from "./wsProxy.js";
 import { checkCamera } from "./health.js";
 import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
 import { findLanIps } from "./lan.js";
-import { buildXiongmaiUrl } from "./cameraUrl.js";
+import { buildXiongmaiUrl, subStreamUrl } from "./cameraUrl.js";
 import { DIRECTIONS, cameraFromUrl, createPtz, isValidPresetName, isValidPresetToken } from "./onvif.js";
 import { createWatch, formatAlert, publicAlerts, updateAlerts, sendTelegram, sendEmail } from "./alerts.js";
 import { publicMotion, updateMotion } from "./motion.js";
@@ -51,7 +51,7 @@ app.use(requireAuth(config));
 
 // A URL da câmera tem senha dentro: o navegador só fica sabendo se existe ou não.
 app.get("/api/camera", (req, res) => {
-  res.json({ configured: Boolean(config.cameraUrl) });
+  res.json({ configured: Boolean(config.cameraUrl), sub: Boolean(subStreamUrl(config.cameraUrl)) });
 });
 
 app.post("/api/camera", express.json({ limit: "4kb" }), async (req, res) => {
@@ -71,7 +71,7 @@ app.post("/api/camera", express.json({ limit: "4kb" }), async (req, res) => {
   ptz = null;
   snapSource = undefined;
   await go2rtc.start(url);
-  res.json({ configured: true });
+  res.json({ configured: true, sub: Boolean(subStreamUrl(url)) });
 });
 
 // Se o go2rtc caiu, sobe de novo e testa outra vez antes de dizer que falhou.

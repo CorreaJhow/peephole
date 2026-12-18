@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildXiongmaiUrl } from "./cameraUrl.js";
+import { buildXiongmaiUrl, subStreamUrl } from "./cameraUrl.js";
 import { isValidCameraUrl } from "./go2rtc.js";
 
 test("mesma senha nos dois lugares", () => {
@@ -25,4 +25,14 @@ test("canal e qualidade só valores válidos", () => {
   assert.throws(() => buildXiongmaiUrl({ host: "1.2.3.4", channel: "1&x=y" }));
   assert.throws(() => buildXiongmaiUrl({ host: "1.2.3.4", stream: 5 }));
   assert.match(buildXiongmaiUrl({ host: "1.2.3.4", channel: 2, stream: 1 }), /channel=2&stream=1\.sdp$/);
+});
+
+test("substream: acha o fluxo leve das marcas comuns e nada nas outras", () => {
+  const xm = buildXiongmaiUrl({ host: "1.2.3.4", password: "p" });
+  assert.match(subStreamUrl(xm), /&stream=1\.sdp$/);
+  assert.equal(subStreamUrl("rtsp://u:p@1.2.3.4:554/Streaming/Channels/101"), "rtsp://u:p@1.2.3.4:554/Streaming/Channels/102");
+  assert.equal(subStreamUrl("rtsp://u:p@1.2.3.4/cam/realmonitor?channel=1&subtype=0"), "rtsp://u:p@1.2.3.4/cam/realmonitor?channel=1&subtype=1");
+  assert.equal(subStreamUrl(buildXiongmaiUrl({ host: "1.2.3.4", stream: 1 })), null); // já é o leve
+  assert.equal(subStreamUrl("rtsp://127.0.0.1:8554/fake"), null);
+  assert.equal(subStreamUrl(undefined), null);
 });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildConfig, isValidCameraUrl, maskCredentials } from "./go2rtc.js";
+import { buildConfig, isValidCameraUrl, maskCredentials, SUB_STREAM } from "./go2rtc.js";
 
 test("só aceita rtsp:// e rtsps://", () => {
   assert.ok(isValidCameraUrl("rtsp://user:pass@192.168.1.10:554/stream"));
@@ -31,4 +31,9 @@ test("log do go2rtc não mostra usuário e senha da câmera", () => {
   assert.ok(!out.includes("admin") && !out.includes("S3nh"));
   assert.ok(out.includes("rtsp://***@192.168.1.10:554/stream1"));
   assert.equal(maskCredentials("rtsps://u:p@cam/x e rtsp://cam/y"), "rtsps://***@cam/x e rtsp://cam/y");
+});
+
+test("substream entra como segundo fluxo só quando existe", () => {
+  assert.match(buildConfig("rtsp://u:p@1.2.3.4/Streaming/Channels/101"), new RegExp(`\\n  ${SUB_STREAM}: "rtsp://u:p@1\\.2\\.3\\.4/Streaming/Channels/102"`));
+  assert.doesNotMatch(buildConfig("rtsp://127.0.0.1:8554/fake"), new RegExp(SUB_STREAM));
 });

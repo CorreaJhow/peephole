@@ -1,9 +1,9 @@
 import http from "node:http";
 import net from "node:net";
 import { isAllowedRequest } from "./hostGuard.js";
-import { GO2RTC_PORT, STREAM } from "./go2rtc.js";
+import { GO2RTC_PORT, STREAM, SUB_STREAM } from "./go2rtc.js";
 
-// Só o WebSocket do stream passa pro go2rtc, sempre com src fixo.
+// Só o WebSocket do stream passa pro go2rtc, sempre com src fixo (principal ou leve).
 // A API dele (/api/streams, /api/config) expõe a URL da câmera com senha — nunca é exposta.
 export function attachWsProxy(server, { sessionMiddleware, allowedHosts }) {
   server.on("upgrade", (req, socket, head) => {
@@ -11,7 +11,9 @@ export function attachWsProxy(server, { sessionMiddleware, allowedHosts }) {
       socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`);
     };
 
-    if (new URL(req.url, "http://x").pathname !== "/api/ws") return reject("404 Not Found");
+    const url = new URL(req.url, "http://x");
+    if (url.pathname !== "/api/ws") return reject("404 Not Found");
+    const src = url.searchParams.get("q") === "low" ? SUB_STREAM : STREAM; // só esses dois, nunca o que vier
     if (!isAllowedRequest(req.headers, allowedHosts)) return reject("403 Forbidden");
 
     sessionMiddleware(req, new http.ServerResponse(req), () => {
@@ -20,7 +22,7 @@ export function attachWsProxy(server, { sessionMiddleware, allowedHosts }) {
       connectWithRetry(10, (err, upstream) => {
         if (err) return reject("502 Bad Gateway");
         const headers = [
-          `GET /api/ws?src=${STREAM} HTTP/1.1`,
+          `GET /api/ws?src=${src} HTTP/1.1`,
           `Host: 127.0.0.1:${GO2RTC_PORT}`,
           "Upgrade: websocket",
           "Connection: Upgrade",

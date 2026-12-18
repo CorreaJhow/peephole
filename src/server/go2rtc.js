@@ -3,12 +3,14 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { subStreamUrl } from "./cameraUrl.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const BIN = path.join(root, "bin", "go2rtc_windows_amd64.exe");
 
 export const GO2RTC_PORT = Number(process.env.PEEPHOLE_GO2RTC_PORT || 1984);
 export const STREAM = "cam";
+export const SUB_STREAM = "cam_sub"; // fluxo leve (modo economia), só se a câmera tiver
 
 // Só rtsp(s):// — o go2rtc aceita fontes como "exec:" que rodam comando na máquina.
 export function isValidCameraUrl(value) {
@@ -41,6 +43,8 @@ export function buildConfig(cameraUrl) {
     "streams:",
   ];
   if (cameraUrl) lines.push(`  ${STREAM}: ${JSON.stringify(cameraUrl)}`);
+  const sub = subStreamUrl(cameraUrl);
+  if (sub) lines.push(`  ${SUB_STREAM}: ${JSON.stringify(sub)}`);
   return lines.join("\n") + "\n";
 }
 
