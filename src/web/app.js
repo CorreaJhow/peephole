@@ -132,7 +132,24 @@ async function toggleFullscreen() {
 }
 fsBtn.addEventListener("click", toggleFullscreen);
 stage.addEventListener("dblclick", (e) => {
-  if (!e.target.closest("#ptz, #fs-btn")) toggleFullscreen();
+  if (!e.target.closest("#ptz, .stage-btns")) toggleFullscreen();
+});
+
+const reconnectBtn = document.getElementById("reconnect-btn");
+reconnectBtn.addEventListener("click", async () => {
+  reconnectBtn.disabled = true;
+  reconnectBtn.classList.add("spin");
+  setStatus("reconectando…");
+  try {
+    const r = await (await fetch("/api/camera/reconnect", { method: "POST" })).json();
+    showPlayer();
+    setStatus(r.ok ? `reconectada · ${r.ms} ms` : `sem sinal: ${r.error}`, r.ok ? "ok" : "fail");
+  } catch {
+    setStatus("Peephole fora do ar", "fail");
+  } finally {
+    reconnectBtn.disabled = false;
+    reconnectBtn.classList.remove("spin");
+  }
 });
 
 // PTZ: segurar a seta move, soltar para. O servidor para sozinho em 5 s se a página sumir.

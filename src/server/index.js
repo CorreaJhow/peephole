@@ -79,6 +79,16 @@ app.get("/api/camera/health", async (req, res) => {
   res.json(result);
 });
 
+// Reconectar: reinicia a conexão com a câmera (go2rtc) mesmo que pareça ok.
+// Serve pra imagem congelada/atrasada. Um por vez, pra cliques repetidos não empilharem.
+let reconnecting = null;
+app.post("/api/camera/reconnect", async (req, res) => {
+  if (!config.cameraUrl) return res.status(400).json({ ok: false, error: "Nenhuma câmera cadastrada." });
+  reconnecting ??= go2rtc.start(config.cameraUrl).finally(() => (reconnecting = null));
+  await reconnecting;
+  res.json(await checkCamera());
+});
+
 // PTZ (lente que se mexe) via ONVIF. Recriado quando a câmera muda.
 let ptz = null;
 function getPtz() {
