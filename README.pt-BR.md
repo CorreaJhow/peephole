@@ -112,6 +112,10 @@ Achou um problema? Reporte em particular: veja o [SECURITY.md](SECURITY.md).
 
 Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As regras de segurança de lá não se negociam.
 
+## Apoie
+
+O Peephole é de graça e continua de graça. Se ele te ajudou, [me pague um café](https://link.mercadopago.com.br/coffewithpeephole) (Mercado Pago: Pix ou cartão, qualquer valor).
+
 ## Licença
 
 [MIT](LICENSE) · feito por Jhonatas Correa

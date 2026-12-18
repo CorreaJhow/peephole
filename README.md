@@ -112,6 +112,10 @@ Found a problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). Security rules there are non-negotiable.
 
+## Support
+
+Peephole is free and stays free. If it helps you, [buy me a coffee](https://link.mercadopago.com.br/coffewithpeephole) (Mercado Pago: Pix or card, any amount).
+
 ## License
 
 [MIT](LICENSE) · made by Jhonatas Correa

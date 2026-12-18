@@ -65,6 +65,7 @@ const pt = {
   "faq.5": "Por que as imagens desta página são falsas?",
   "faq.5.d": "De propósito. Todo print vem de uma câmera de teste embutida (npm run camera-fake), nunca de uma casa de verdade.",
   foot: "Licença MIT · feito por",
+  coffee: "Me pague um café",
 };
 
 const nodes = [...document.querySelectorAll("[data-i18n]")];
