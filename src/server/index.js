@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
 import { setupRoutes, requireAuth } from "./auth.js";
+import { hostGuard } from "./hostGuard.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
@@ -11,6 +12,9 @@ const webDir = path.join(__dirname, "..", "web");
 const config = loadConfig();
 
 const app = express();
+app.disable("x-powered-by");
+
+app.use(hostGuard(["localhost", "127.0.0.1"]));
 
 app.use(
   session({
