@@ -30,7 +30,7 @@ const allowedHosts = toSet(["localhost", ...listenHosts, ...(tailscaleIps.length
 const go2rtc = createGo2rtc(configDir());
 await go2rtc.start(config.cameraUrl);
 
-const sessionMiddleware = createSession(config.sessionSecret);
+const sessionMiddleware = createSession(config.sessionSecret, path.join(configDir(), "sessions.json"));
 
 const app = express();
 app.disable("x-powered-by");

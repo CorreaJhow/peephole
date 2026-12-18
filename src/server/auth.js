@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import express from "express";
 import session from "express-session";
+import { FileStore } from "./sessionStore.js";
 import { saveConfig } from "./config.js";
 
 const PUBLIC_PATHS = new Set(["/setup", "/login"]);
@@ -9,9 +10,10 @@ const COOKIE = "peephole.sid";
 
 // Sessão de 30 dias pro app do celular não pedir senha toda vez. Secure quando chega por
 // HTTPS (tailscale serve); "auto" lê o X-Forwarded-Proto só do proxy em loopback.
-export function createSession(secret) {
+export function createSession(secret, file) {
   return session({
     secret,
+    store: file ? new FileStore(file) : undefined, // sem arquivo: memória (testes)
     name: COOKIE,
     resave: false,
     saveUninitialized: false,
