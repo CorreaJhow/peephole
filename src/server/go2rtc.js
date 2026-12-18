@@ -20,6 +20,11 @@ export function isValidCameraUrl(value) {
   }
 }
 
+// O go2rtc loga a URL da câmera inteira, com usuário e senha: tira antes de escrever.
+export function maskCredentials(text) {
+  return String(text).replace(/(rtsps?:\/\/)[^\s/"']*@/gi, "$1***@");
+}
+
 // Strings JSON são escalares YAML válidos: evita injeção de YAML pela URL.
 export function buildConfig(cameraUrl) {
   const lines = [
@@ -68,7 +73,14 @@ export function createGo2rtc(configDir) {
     await killOrphan();
     fs.writeFileSync(configFile, buildConfig(cameraUrl), { mode: 0o600 });
     const proc = spawn(BIN, ["-config", configFile], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
-    proc.stderr.on("data", (d) => process.stderr.write(`[go2rtc] ${d}`));
+    // Linha a linha: um pedaço cortado no meio da URL escaparia da máscara.
+    let pending = "";
+    proc.stderr.setEncoding("utf8");
+    proc.stderr.on("data", (d) => {
+      const lines = (pending + d).split("\n");
+      pending = lines.pop().slice(-4096);
+      for (const l of lines) process.stderr.write(`[go2rtc] ${maskCredentials(l)}\n`);
+    });
     proc.on("exit", () => {
       if (child === proc) child = null;
     });
