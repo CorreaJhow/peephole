@@ -45,6 +45,9 @@ The camera URL (with its user and password) never leaves the server. The browser
 - Live view in the browser, works on phones
 - Fullscreen (button, double tap or `F`), "fill the screen" mode, controls that hide themselves
 - Installs as a desktop app (Chrome/Edge: "Install app"), own window and taskbar icon
+- Floating mini window that stays on top of other windows (picture-in-picture)
+- Sound button (starts muted)
+- Telegram or e-mail alert when the camera goes offline and when it comes back (off by default; the message only carries the time, no IP, address or image)
 - Pan/tilt arrows (ONVIF PTZ) and saved positions
 - Side-by-side mode for dual-lens cameras that send both lenses stacked in one stream
 - "Check connection" and "Reconnect" buttons
@@ -70,6 +73,15 @@ No camera at hand? `npm run camera-fake` starts a test RTSP camera at `rtsp://12
 1. Install Tailscale on the PC and on the phone, same account.
 2. Restart Peephole. It detects the Tailscale IP and starts listening on it too.
 3. On the phone, open `http://<pc-tailscale-ip>:4173`.
+
+### Alerts (Telegram or e-mail)
+
+Click the bell. Peephole checks the camera every 30 s and only calls it "offline" after 2 failures in a row. At most one offline alert every 10 min.
+
+- **Telegram:** create a bot with @BotFather, paste its token, get your chat id from @userinfobot, then send "hi" to your bot.
+- **Gmail:** server `smtp.gmail.com`, port 465 and an [app password](https://myaccount.google.com/apppasswords) (needs 2-step verification). Ports 465 and 587 only, always encrypted.
+
+The bot token and the e-mail password stay in your local config and are never sent back to the browser.
 
 ## Security
 

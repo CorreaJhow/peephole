@@ -45,6 +45,9 @@ A URL da câmera (com usuário e senha) nunca sai do servidor. O navegador só r
 - Ao vivo no navegador, funciona no celular
 - Tela cheia (botão, toque duplo ou `F`), modo "preencher a tela" e controles que somem sozinhos
 - Instala como app de computador (Chrome/Edge: "Instalar app"), com janela e ícone próprios
+- Janela flutuante pequena que fica por cima das outras (picture-in-picture)
+- Botão de som (começa mudo)
+- Aviso no Telegram ou por e-mail quando a câmera cai e quando volta (vem desligado; a mensagem só leva o horário, sem IP, endereço ou imagem)
 - Setas pra mexer a câmera (PTZ via ONVIF) e posições salvas
 - Modo lado a lado pra câmeras de duas lentes que mandam as duas empilhadas no mesmo vídeo
 - Botões "validar conexão" e "reconectar"
@@ -70,6 +73,15 @@ Sem câmera por perto? `npm run camera-fake` sobe uma câmera RTSP de teste em `
 1. Instale o Tailscale no PC e no celular, na mesma conta.
 2. Reinicie o Peephole. Ele acha o IP do Tailscale e passa a escutar nele também.
 3. No celular, abra `http://<ip-tailscale-do-pc>:4173`.
+
+### Avisos (Telegram ou e-mail)
+
+Clique no sino. O Peephole confere a câmera a cada 30 s e só considera "fora do ar" depois de 2 falhas seguidas. No máximo um aviso de queda a cada 10 min.
+
+- **Telegram:** crie um bot no @BotFather, cole o token, pegue seu chat id no @userinfobot e mande um "oi" pro seu bot.
+- **Gmail:** servidor `smtp.gmail.com`, porta 465 e uma [senha de app](https://myaccount.google.com/apppasswords) (precisa da verificação em 2 etapas). Só portas 465 e 587, sempre com criptografia.
+
+O token do bot e a senha do e-mail ficam na configuração local e nunca voltam pro navegador.
 
 ## Segurança
 

@@ -412,6 +412,94 @@ installBtn.addEventListener("click", async () => {
 });
 window.addEventListener("appinstalled", () => (installBtn.hidden = true));
 
+// Avisos por Telegram/e-mail. Token e senha nunca voltam do servidor: o campo fica vazio
+// e o placeholder diz se já existe um salvo (em branco = manter).
+const alertsDlg = document.getElementById("alerts-dlg");
+const alertsForm = document.getElementById("alerts-form");
+const alertsMsg = document.getElementById("alerts-msg");
+const $ = (id) => document.getElementById(id);
+
+function fillAlerts(a) {
+  $("tg-on").checked = a.telegram.enabled;
+  $("tg-chat").value = a.telegram.chatId;
+  $("tg-token").value = "";
+  $("tg-token").placeholder = a.telegram.tokenSet ? "salvo · digite pra trocar" : "123456:ABC…";
+  $("em-on").checked = a.email.enabled;
+  $("em-host").value = a.email.host;
+  $("em-port").value = String(a.email.port);
+  $("em-user").value = a.email.user;
+  $("em-to").value = a.email.to;
+  $("em-pass").value = "";
+  $("em-pass").placeholder = a.email.passSet ? "salva · digite pra trocar" : "senha de app";
+  alertsMsg.textContent = a.lastError ? `Último envio falhou: ${a.lastError}` : "";
+  alertsMsg.className = a.lastError ? "hint error" : "hint";
+}
+function sayAlerts(text, bad) {
+  alertsMsg.textContent = text;
+  alertsMsg.className = bad ? "hint error" : "hint ok";
+}
+
+async function saveAlerts() {
+  const res = await fetch("/api/alerts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      telegram: { enabled: $("tg-on").checked, token: $("tg-token").value, chatId: $("tg-chat").value },
+      email: {
+        enabled: $("em-on").checked,
+        host: $("em-host").value,
+        port: Number($("em-port").value),
+        user: $("em-user").value,
+        pass: $("em-pass").value,
+        to: $("em-to").value,
+      },
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Não deu pra salvar.");
+  fillAlerts(data);
+}
+
+$("alerts-btn").addEventListener("click", async () => {
+  try {
+    fillAlerts(await (await fetch("/api/alerts")).json());
+  } catch {
+    sayAlerts("Peephole fora do ar.", true);
+  }
+  alertsDlg.showModal();
+});
+$("alerts-close").addEventListener("click", () => alertsDlg.close());
+alertsForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await saveAlerts();
+    sayAlerts("Salvo.");
+  } catch (err) {
+    sayAlerts(err.message, true);
+  }
+});
+for (const btn of alertsForm.querySelectorAll("[data-test]")) {
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    sayAlerts("Enviando teste…");
+    try {
+      await saveAlerts(); // testa o que está na tela, não o que estava salvo antes
+      const res = await fetch("/api/alerts/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: btn.dataset.test }),
+      });
+      const r = await res.json().catch(() => ({}));
+      if (r.ok) sayAlerts("Teste enviado. Confira se chegou.");
+      else sayAlerts(r.error || "Falhou.", true);
+    } catch (err) {
+      sayAlerts(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 showLan(await (await fetch("/api/settings")).json());
 
 const { configured } = await (await fetch("/api/camera")).json();

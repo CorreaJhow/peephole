@@ -13,6 +13,7 @@ import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
 import { findLanIps } from "./lan.js";
 import { buildXiongmaiUrl } from "./cameraUrl.js";
 import { DIRECTIONS, cameraFromUrl, createPtz, isValidPresetName, isValidPresetToken } from "./onvif.js";
+import { createWatch, formatAlert, publicAlerts, updateAlerts, sendTelegram, sendEmail } from "./alerts.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
@@ -153,6 +154,89 @@ app.post("/api/ptz/presets", express.json({ limit: "1kb" }), async (req, res) =>
   }
 });
 
+// Avisos (câmera caiu / voltou). Desligado por padrão: sem canal ligado, nada roda.
+const CHECK_EVERY_MS = 30_000;
+const alertState = { lastError: null, lastSentAt: null };
+let watch = null;
+let watchTimer = null;
+let checking = false;
+
+const SENDERS = { telegram: sendTelegram, email: sendEmail };
+async function notify(text, only) {
+  const a = config.alerts || {};
+  const errors = [];
+  for (const [name, send] of Object.entries(SENDERS)) {
+    if (only ? only !== name : !a[name]?.enabled) continue;
+    try {
+      await send(a[name], text);
+      alertState.lastSentAt = Date.now();
+    } catch (e) {
+      errors.push(e.message); // já vem sem token/senha (scrub em alerts.js)
+    }
+  }
+  alertState.lastError = errors.length ? errors.join(" · ") : null;
+  if (errors.length) console.log(`Aviso não enviado: ${alertState.lastError}`);
+  return errors;
+}
+
+async function watchTick() {
+  if (!config.cameraUrl || checking) return;
+  checking = true;
+  try {
+    let r = await checkCamera();
+    if (r.down) {
+      await go2rtc.start(config.cameraUrl); // o serviço de vídeo caiu, não a câmera
+      r = await checkCamera();
+    }
+    const ev = watch.observe(r.ok);
+    if (ev) await notify(formatAlert(ev));
+  } finally {
+    checking = false;
+  }
+}
+
+function applyAlerts() {
+  clearInterval(watchTimer);
+  watchTimer = null;
+  const a = config.alerts || {};
+  if (!a.telegram?.enabled && !a.email?.enabled) return;
+  watch = createWatch();
+  watchTimer = setInterval(() => watchTick().catch(() => {}), CHECK_EVERY_MS);
+}
+
+const alertsView = () => ({ ...publicAlerts(config.alerts), lastError: alertState.lastError, lastSentAt: alertState.lastSentAt });
+
+app.get("/api/alerts", (req, res) => res.json(alertsView()));
+
+app.post("/api/alerts", express.json({ limit: "4kb" }), (req, res) => {
+  try {
+    config.alerts = updateAlerts(config.alerts, req.body);
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
+  }
+  saveConfig(config);
+  applyAlerts();
+  res.json(alertsView());
+});
+
+let testing = false;
+app.post("/api/alerts/test", express.json({ limit: "1kb" }), async (req, res) => {
+  const channel = req.body?.channel;
+  if (!Object.hasOwn(SENDERS, channel)) return res.status(400).json({ error: "Canal inválido." });
+  const pub = publicAlerts(config.alerts)[channel];
+  if (channel === "telegram" ? !pub.tokenSet || !pub.chatId : !pub.passSet || !pub.to) {
+    return res.status(400).json({ error: "Salve o canal antes de testar." });
+  }
+  if (testing) return res.status(429).json({ error: "Já tem um teste em andamento." });
+  testing = true;
+  try {
+    const errors = await notify(formatAlert({ type: "test" }), channel);
+    res.json(errors.length ? { ok: false, error: errors[0] } : { ok: true });
+  } finally {
+    testing = false;
+  }
+});
+
 app.use(express.static(webDir));
 
 const PORT = process.env.PEEPHOLE_PORT ? Number(process.env.PEEPHOLE_PORT) : 4173;
@@ -203,6 +287,7 @@ app.post("/api/settings", express.json({ limit: "1kb" }), (req, res) => {
 
 for (const host of listenHosts) listenOn(host);
 applyLanMode();
+applyAlerts();
 if (!tailscaleIps.length) {
   console.log("Tailscale não encontrado: acessível só neste computador. Instale o Tailscale pra abrir no celular/TV.");
 }

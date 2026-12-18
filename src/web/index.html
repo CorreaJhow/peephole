@@ -28,6 +28,7 @@
     <symbol id="i-coffee" viewBox="0 0 256 256"><path d="M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z"/></symbol>
     <symbol id="i-sound" viewBox="0 0 256 256"><path d="M155.51,24.81a8,8,0,0,0-8.420.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.910l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/></symbol>
     <symbol id="i-mute" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.720,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 256 256"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></symbol>
     <symbol id="i-pip" viewBox="0 0 256 256"><path d="M216,48H40A16,16,0,0,0,24,64V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM40,64H216v56H136a8,8,0,0,0-8,8v64H40ZM216,192H144V136h72v56Z"/></symbol>
   </svg>
 
@@ -39,6 +40,7 @@
         <button type="button" data-layout="stack" title="Lentes empilhadas" aria-label="Empilhado"><svg class="i"><use href="#i-rows" /></svg></button>
         <button type="button" data-layout="side" title="Lentes lado a lado" aria-label="Lado a lado"><svg class="i"><use href="#i-cols" /></svg></button>
       </span>
+      <button id="alerts-btn" type="button" class="ghost icon-only" aria-label="Avisos" title="Avisos por Telegram ou e-mail"><svg class="i"><use href="#i-bell" /></svg></button>
       <button id="health-btn" type="button" class="ghost" hidden><svg class="i"><use href="#i-pulse" /></svg><span>Validar</span></button>
       <button id="change-btn" type="button" class="ghost" hidden><svg class="i"><use href="#i-swap" /></svg><span>Trocar câmera</span></button>
     </span>
@@ -101,6 +103,47 @@
       </div>
     </div>
   </main>
+
+  <dialog id="alerts-dlg" aria-labelledby="alerts-title">
+    <form id="alerts-form" method="dialog">
+      <p class="kicker">Avisos</p>
+      <h2 id="alerts-title">Câmera caiu ou voltou</h2>
+      <p class="lead">O Peephole confere a câmera a cada 30 s e avisa quando ela sai do ar (2 falhas seguidas) e quando volta. A mensagem só diz o horário: nada de IP, endereço ou imagem.</p>
+
+      <fieldset>
+        <legend>
+          <label class="switch"><input id="tg-on" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span>Telegram</label>
+        </legend>
+        <p class="hint">Crie um bot no <b>@BotFather</b> e cole o token. Pra achar seu chat id, mande uma mensagem pro <b>@userinfobot</b>. Depois mande um "oi" pro seu bot.</p>
+        <label>Token do bot<input id="tg-token" type="password" autocomplete="off" spellcheck="false" /></label>
+        <label>Chat id<input id="tg-chat" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789" /></label>
+        <button type="button" class="ghost" data-test="telegram">Enviar teste</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>
+          <label class="switch"><input id="em-on" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span>E-mail</label>
+        </legend>
+        <p class="hint">Gmail: servidor <b>smtp.gmail.com</b>, porta 465 e uma <b>senha de app</b> (myaccount.google.com/apppasswords, precisa da verificação em 2 etapas). Não use a senha normal.</p>
+        <div class="row">
+          <label>Servidor SMTP<input id="em-host" type="text" autocomplete="off" spellcheck="false" placeholder="smtp.gmail.com" /></label>
+          <label>Porta<select id="em-port"><option value="465">465 (TLS)</option><option value="587">587 (STARTTLS)</option></select></label>
+        </div>
+        <div class="row">
+          <label>Usuário<input id="em-user" type="text" autocomplete="off" spellcheck="false" placeholder="voce@gmail.com" /></label>
+          <label>Senha<input id="em-pass" type="password" autocomplete="new-password" /></label>
+        </div>
+        <label>Mandar para<input id="em-to" type="email" autocomplete="off" placeholder="voce@gmail.com" /></label>
+        <button type="button" class="ghost" data-test="email">Enviar teste</button>
+      </fieldset>
+
+      <p id="alerts-msg" class="hint" role="status"></p>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" id="alerts-close">Fechar</button>
+        <button type="submit" id="alerts-save" value="save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer>
     <label class="switch">
