@@ -25,7 +25,7 @@ Visualizador leve de câmeras IP de casa (RTSP/ONVIF), ao vivo, aberto na mesma 
 10. Releases distribuídos com checksum; atualização nunca executa binário sem validar contra o checksum publicado.
 
 ## Estado dos critérios (18/12/2026)
-- [x] 1. Testado com câmera RTSP fake (`scripts/camera-fake.mjs`): 1280x720 via MSE, ~0,5s de buffer. **Falta testar com a câmera real do Jhow.**
+- [x] 1. Testado com câmera RTSP fake (`scripts/camera-fake.mjs`): 1280x720 via MSE, ~0,5s de buffer. Testado com câmera real (Xiongmai XM535, iCSee) em 18/12.
 - [ ] 2. PC testado. Celular/TV dependem do Tailscale instalado no aparelho (ver Dúvidas). **Pendente.**
 - [x] 3. Botão "Validar conexão": câmera ok, go2rtc derrubado (reinicia sozinho, vídeo volta), câmera fora do ar (mostra o motivo).
 - [x] 4. Nenhuma porta no roteador; IP da LAN recusa conexão. Acesso de fora só pelo Tailscale (**teste real pendente**).
