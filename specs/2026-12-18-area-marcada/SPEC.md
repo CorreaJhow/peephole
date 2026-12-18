@@ -1,6 +1,6 @@
 # Aviso de movimento numa área marcada
 
-**Status:** rascunho (18/12/2026), aguardando aprovação do Jhow.
+**Status:** aprovado (18/12/2026), em implementação.
 
 ## Objetivo
 Avisar por Telegram e/ou e-mail quando algo se mexe dentro de uma área marcada da imagem (ex.: o portão), sem pesar no PC e sem a imagem sair de casa.

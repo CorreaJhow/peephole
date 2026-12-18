@@ -52,6 +52,7 @@ function duration(ms) {
 export function formatAlert(ev, { clock = hhmm } = {}) {
   if (ev.type === "down") return `Peephole: câmera fora do ar desde ${clock(ev.since)}.`;
   if (ev.type === "up") return `Peephole: câmera voltou às ${clock(ev.at)} (fora por ${duration(ev.downForMs)}).`;
+  if (ev.type === "motion") return `Peephole: movimento em ${ev.zone} às ${clock(ev.at)}.`;
   return "Peephole: aviso de teste. Se chegou, está tudo certo.";
 }
 
