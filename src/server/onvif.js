@@ -4,11 +4,13 @@ import crypto from "node:crypto";
 // Fala sempre com o host da câmera cadastrada; dos endereços que a câmera devolve
 // aproveitamos só porta e caminho, nunca o host (evita a câmera mandar a gente pra outro lugar).
 
+// Pelo padrão ONVIF, x positivo seria direita, mas na Xiongmai/iCSee o pan vem invertido
+// (testado na XM535 em 18/12/2026). Se outra marca girar ao contrário, isto vira opção.
 export const DIRECTIONS = {
   up: [0, 0.5],
   down: [0, -0.5],
-  left: [-0.5, 0],
-  right: [0.5, 0],
+  left: [0.5, 0],
+  right: [-0.5, 0],
 };
 
 export function escapeXml(s) {
@@ -24,7 +26,7 @@ export function isValidPresetToken(t) {
 }
 
 export function isValidPresetName(n) {
-  return typeof n === "string" && n.trim().length > 0 && n.length <= 32 && !/[\u0000-\u001f<>&"']/.test(n);
+  return typeof n === "string" && n.trim().length > 0 && n.length <= 32 && !/[\u0000-\u001f<>&"']/.test(n) && !/^\s*\d+\s*$/.test(n);
 }
 
 export function cameraFromUrl(rtspUrl) {
@@ -63,6 +65,10 @@ export function parsePresets(xml) {
     if (isValidPresetToken(token)) out.push({ token, name: unescapeXml(name || token) });
   }
   return out;
+}
+
+export function namedOnly(presets) {
+  return presets.filter((p) => !/^\d+$/.test(p.name.trim()));
 }
 
 export function createPtz(camera, { port = 8899, fetchImpl = fetch, timeoutMs = 4000 } = {}) {
@@ -125,15 +131,17 @@ export function createPtz(camera, { port = 8899, fetchImpl = fetch, timeoutMs = 
     async stop() {
       await ptzCall(`<Stop ${NS}><ProfileToken>{P}</ProfileToken><PanTilt>true</PanTilt><Zoom>true</Zoom></Stop>`);
     },
+    // Posições sem nome (a câmera chama só de "2", "100"...) vêm de fábrica ou do iCSee
+    // e não dizem nada pra quem olha: a página mostra só as que têm nome de verdade.
     async presets() {
-      return parsePresets(await ptzCall(`<GetPresets ${NS}><ProfileToken>{P}</ProfileToken></GetPresets>`));
+      return namedOnly(parsePresets(await ptzCall(`<GetPresets ${NS}><ProfileToken>{P}</ProfileToken></GetPresets>`)));
     },
     async gotoPreset(token) {
       if (!isValidPresetToken(token)) throw new Error("Posição inválida.");
       await ptzCall(`<GotoPreset ${NS}><ProfileToken>{P}</ProfileToken><PresetToken>${escapeXml(token)}</PresetToken></GotoPreset>`);
     },
     async setPreset(name) {
-      if (!isValidPresetName(name)) throw new Error("Nome inválido (até 32 letras, sem < > & aspas).");
+      if (!isValidPresetName(name)) throw new Error("Dê um nome com letras (ex.: portão), até 32, sem < > & aspas.");
       const xml = await ptzCall(`<SetPreset ${NS}><ProfileToken>{P}</ProfileToken><PresetName>${escapeXml(name.trim())}</PresetName></SetPreset>`);
       return (xml.match(/<(?:\w+:)?PresetToken>([^<]*)</) || [])[1] || null;
     },

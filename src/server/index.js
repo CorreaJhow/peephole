@@ -132,7 +132,7 @@ app.post("/api/ptz/goto", express.json({ limit: "1kb" }), async (req, res) => {
 
 app.post("/api/ptz/presets", express.json({ limit: "1kb" }), async (req, res) => {
   const p = getPtz();
-  if (!p || !isValidPresetName(req.body?.name)) return res.status(400).json({ error: "Nome inválido (até 32 letras, sem < > & aspas)." });
+  if (!p || !isValidPresetName(req.body?.name)) return res.status(400).json({ error: "Dê um nome com letras (ex.: portão), até 32, sem < > & aspas." });
   try {
     await p.setPreset(req.body.name);
     res.json({ presets: await p.presets() });
