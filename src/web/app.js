@@ -1,4 +1,5 @@
 import "/vendor/video-stream.js";
+import { createWakeLock } from "/eco.js";
 
 const form = document.getElementById("camera-form");
 const player = document.getElementById("player");
@@ -54,8 +55,9 @@ function showPlayer() {
   const el = document.createElement("video-stream");
   // Só MSE: WebRTC exigiria o go2rtc abrir portas UDP fora do loopback (critério 5).
   el.mode = "mse";
-  el.background = true;
-  el.src = "/api/ws";
+  // Modo economia: para o vídeo com o app em segundo plano e usa o fluxo leve, se houver.
+  el.background = !eco;
+  el.src = eco && hasSub ? "/api/ws?q=low" : "/api/ws";
   player.replaceChildren(el);
   if (el.video) el.video.muted = !soundWanted; // antes de tocar, pra não dar um estalo de áudio
   loading.classList.remove("done");
@@ -84,7 +86,7 @@ player.addEventListener(
   (e) => {
     e.target.controls = false; // os botões do Peephole já cobrem; a barra nativa só polui
     loading.classList.add("done");
-    if (statusText.textContent === "conectando…") setStatus("ao vivo", "live");
+    if (statusText.textContent === "conectando…") setStatus(eco ? (hasSub ? "ao vivo · economia" : "ao vivo · economia (câmera sem fluxo leve)") : "ao vivo", "live");
   },
   true,
 );
@@ -221,7 +223,7 @@ let idleTimer;
 function wake() {
   stage.classList.remove("idle");
   clearTimeout(idleTimer);
-  if (isFull()) idleTimer = setTimeout(() => !moving && stage.classList.add("idle"), 3000);
+  if (isFull() || eco) idleTimer = setTimeout(() => !moving && stage.classList.add("idle"), 3000);
 }
 for (const ev of ["pointermove", "pointerdown", "keydown"]) stage.addEventListener(ev, wake);
 document.addEventListener("keydown", wake);
@@ -233,6 +235,26 @@ function onFullChange() {
 }
 document.addEventListener("fullscreenchange", onFullChange);
 document.addEventListener("webkitfullscreenchange", onFullChange);
+// Modo economia (lembra no aparelho): tela escura, controles somem, tela fica ligada
+// só com o app aberto, vídeo para em segundo plano e usa o fluxo leve da câmera.
+const ecoBtn = document.getElementById("eco-btn");
+const wakeLock = createWakeLock();
+let eco = localStorage.getItem("peephole.eco") === "1";
+let hasSub = false;
+function applyEco() {
+  document.body.classList.toggle("eco", eco);
+  ecoBtn.setAttribute("aria-pressed", String(eco));
+  wakeLock.set(eco);
+  wake();
+}
+applyEco();
+ecoBtn.addEventListener("click", () => {
+  eco = !eco;
+  localStorage.setItem("peephole.eco", eco ? "1" : "0");
+  applyEco();
+  showPlayer();
+});
+
 new MutationObserver(onFullChange).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
 const reconnectBtn = document.getElementById("reconnect-btn");
@@ -374,6 +396,7 @@ form.addEventListener("submit", async (e) => {
   }
   document.getElementById("camera-url").value = "";
   document.getElementById("camera-pass").value = "";
+  hasSub = Boolean((await res.json().catch(() => ({}))).sub);
   showPlayer();
 });
 
@@ -398,7 +421,9 @@ lanBox.addEventListener("change", async () => {
 });
 // (registrado antes dos awaits do fim do arquivo, pra não perder o evento)
 // App de computador (PWA): Chrome/Edge oferecem instalar; abre em janela própria com ícone.
-// Só aparece em contexto seguro (127.0.0.1/localhost), que é onde o navegador permite.
+// Só aparece em contexto seguro (localhost ou https do tailscale serve), onde o navegador permite.
+// O service worker não guarda nada (ver sw.js): só deixa instalar e mostra "sem conexão".
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 const installBtn = document.getElementById("install-btn");
 let installPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -719,5 +744,6 @@ $("zones-save").addEventListener("click", async () => {
 
 showLan(await (await fetch("/api/settings")).json());
 
-const { configured } = await (await fetch("/api/camera")).json();
+const { configured, sub } = await (await fetch("/api/camera")).json();
+hasSub = Boolean(sub);
 configured ? showPlayer() : showForm();

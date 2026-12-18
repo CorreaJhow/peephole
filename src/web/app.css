@@ -108,6 +108,10 @@ body.pseudo-fs header, body.pseudo-fs footer { display: none; }
 .stage-btns, #ptz { transition: opacity .35s var(--ease); }
 #stage.idle .stage-btns, #stage.idle #ptz { opacity: 0; pointer-events: none; }
 #stage.idle { cursor: none; }
+/* Modo economia: tudo preto (OLED apaga o pixel), vídeo mais escuro, controles voltam no toque. */
+body.eco { background: #000; }
+body.eco footer, body.eco:has(#stage.idle) header { display: none; }
+body.eco #player video, body.eco #side-canvas { opacity: .6; }
 
 /* Formulário da câmera */
 #camera-form { margin: auto; width: min(520px, 92vw); display: flex; flex-direction: column; gap: 14px; padding: 32px 0; }
