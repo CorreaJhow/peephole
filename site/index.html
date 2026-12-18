@@ -75,7 +75,7 @@
           <img src="/app.jpg" alt="Peephole open in the browser, showing a live test camera" data-i18n-alt="open.alt" width="1440" height="900" class="absolute inset-0 h-full w-full object-cover" id="frame-img" />
           <div id="ring" class="pointer-events-none absolute left-1/2 top-1/2 rounded-full border-accent" aria-hidden="true"></div>
         </div>
-        <p class="max-w-xl text-center text-[17px] text-muted" data-i18n="open.caption">That's the whole thing: one page, live, with a reconnect button, fullscreen and pan/tilt for cameras that move.</p>
+        <p class="max-w-xl text-center text-[17px] text-muted" data-i18n="open.caption">That's the whole thing: one page, live, with sound, fullscreen, a floating mini window and pan/tilt for cameras that move.</p>
       </div>
     </section>
 
@@ -160,6 +160,8 @@ Location: /login</span></code></pre>
         <div class="bg-bg p-6"><dt class="font-mono text-[13px] uppercase tracking-wider text-muted" data-i18n="compat.screens">Screens</dt><dd class="mt-2" data-i18n="compat.screens.d">Any modern browser: PC, phone, smart TV. Fullscreen with one tap.</dd></div>
         <div class="bg-bg p-6"><dt class="font-mono text-[13px] uppercase tracking-wider text-muted" data-i18n="compat.os">Runs on</dt><dd class="mt-2" data-i18n="compat.os.d">Windows today. Linux and macOS are on the roadmap.</dd></div>
         <div class="bg-bg p-6"><dt class="font-mono text-[13px] uppercase tracking-wider text-muted" data-i18n="compat.dual">Dual-lens cameras</dt><dd class="mt-2" data-i18n="compat.dual.d">Stacked or side by side, your pick.</dd></div>
+        <div class="bg-bg p-6"><dt class="font-mono text-[13px] uppercase tracking-wider text-muted" data-i18n="compat.alerts">Alerts</dt><dd class="mt-2" data-i18n="compat.alerts.d">Telegram or e-mail when the camera goes offline and when it's back. Off by default; the message only carries the time.</dd></div>
+        <div class="bg-bg p-6"><dt class="font-mono text-[13px] uppercase tracking-wider text-muted" data-i18n="compat.desk">On your desktop</dt><dd class="mt-2" data-i18n="compat.desk.d">Install it as an app, or pop the video into a small window that stays on top while you work.</dd></div>
       </dl>
     </section>
 
@@ -177,6 +179,8 @@ Location: /login</span></code></pre>
           <p class="mt-3 text-muted" data-i18n="faq.4.d">Usually under a second. The stream is passed through, not re-encoded, so it's also light on CPU.</p></details>
         <details class="group py-5"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-[19px] font-bold" data-i18n="faq.5">Why are the images on this page fake?</summary>
           <p class="mt-3 text-muted" data-i18n="faq.5.d">On purpose. Every screenshot comes from a built-in test camera (npm run camera-fake), never from a real home.</p></details>
+        <details class="group py-5"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-[19px] font-bold" data-i18n="faq.6">Questions or ideas?</summary>
+          <p class="mt-3 text-muted"><span data-i18n="faq.6.d">Open an issue on GitHub, or talk to me on</span> <a class="text-text underline decoration-line underline-offset-4 hover:decoration-muted" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/jhonatas-r-correa">LinkedIn</a> · <a class="text-text underline decoration-line underline-offset-4 hover:decoration-muted" target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/jhow_correa">Instagram</a>.</p></details>
       </div>
     </section>
   </main>
@@ -185,7 +189,7 @@ Location: /login</span></code></pre>
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[14px] text-muted">
       <span class="flex items-center gap-2"><img src="/logo.svg" alt="" width="20" height="20" /><span data-i18n="foot">MIT license · made by</span> <a href="https://github.com/CorreaJhow" class="text-text hover:underline">Jhonatas Correa</a></span>
       <a href="https://link.mercadopago.com.br/coffewithpeephole" target="_blank" rel="noopener noreferrer" class="text-text hover:underline" data-i18n="coffee">Buy me a coffee</a>
-      <a href="https://github.com/CorreaJhow/peephole" class="hover:text-text">github.com/CorreaJhow/peephole</a>
+      <span class="flex flex-wrap items-center gap-4"><a href="https://www.linkedin.com/in/jhonatas-r-correa" target="_blank" rel="noopener noreferrer" class="hover:text-text">LinkedIn</a><a href="https://www.instagram.com/jhow_correa" target="_blank" rel="noopener noreferrer" class="hover:text-text">Instagram</a><a href="https://github.com/CorreaJhow/peephole" class="hover:text-text">GitHub</a></span>
     </div>
   </footer>
 

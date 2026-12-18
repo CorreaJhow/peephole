@@ -112,6 +112,10 @@ Achou um problema? Reporte em particular: veja o [SECURITY.md](SECURITY.md).
 
 Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As regras de segurança de lá não se negociam.
 
+## Contato
+
+Dúvida, ideia ou bug: abra uma [issue](https://github.com/CorreaJhow/peephole/issues). Pra falar comigo: [LinkedIn](https://www.linkedin.com/in/jhonatas-r-correa) · [Instagram](https://www.instagram.com/jhow_correa). Falha de segurança vai pelo [relato privado](https://github.com/CorreaJhow/peephole/security), nunca em issue pública.
+
 ## Apoie
 
 O Peephole é de graça e continua de graça. Se ele te ajudou, [me pague um café](https://link.mercadopago.com.br/coffewithpeephole) (Mercado Pago: Pix ou cartão, qualquer valor).

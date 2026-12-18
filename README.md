@@ -112,6 +112,10 @@ Found a problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). Security rules there are non-negotiable.
 
+## Contact
+
+Questions, ideas or bugs: open an [issue](https://github.com/CorreaJhow/peephole/issues). To talk to me: [LinkedIn](https://www.linkedin.com/in/jhonatas-r-correa) · [Instagram](https://www.instagram.com/jhow_correa). Security holes go through the [private report](https://github.com/CorreaJhow/peephole/security), never a public issue.
+
 ## Support
 
 Peephole is free and stays free. If it helps you, [buy me a coffee](https://link.mercadopago.com.br/coffewithpeephole) (Mercado Pago: Pix or card, any amount).
