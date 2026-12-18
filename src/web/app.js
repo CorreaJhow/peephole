@@ -110,6 +110,31 @@ layoutSel.addEventListener("change", () => {
   applyLayout();
 });
 
+// Tela cheia: API do navegador quando existe; no iPhone (que não deixa div em tela cheia)
+// cai num modo que só esconde cabeçalho e rodapé. Toque duplo no vídeo também alterna.
+const fsBtn = document.getElementById("fs-btn");
+const fsApi = stage.requestFullscreen ? "requestFullscreen" : stage.webkitRequestFullscreen ? "webkitRequestFullscreen" : null;
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+async function toggleFullscreen() {
+  if (fsElement()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  if (document.body.classList.contains("pseudo-fs")) return document.body.classList.remove("pseudo-fs");
+  if (fsApi) {
+    try {
+      await stage[fsApi]();
+      await screen.orientation?.lock?.("landscape").catch(() => {});
+      return;
+    } catch {
+      // cai no modo simples abaixo
+    }
+  }
+  document.body.classList.add("pseudo-fs");
+}
+fsBtn.addEventListener("click", toggleFullscreen);
+stage.addEventListener("dblclick", (e) => {
+  if (!e.target.closest("#ptz, #fs-btn")) toggleFullscreen();
+});
+
 // PTZ: segurar a seta move, soltar para. O servidor para sozinho em 5 s se a página sumir.
 const ptzBox = document.getElementById("ptz");
 const ptzError = document.getElementById("ptz-error");
