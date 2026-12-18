@@ -16,7 +16,7 @@ const webDir = path.join(__dirname, "..", "web");
 
 const config = loadConfig();
 
-// Critério 5 do SPEC: nunca 0.0.0.0. Loopback + IP do Tailscale (se houver), nada da rede local.
+// Critério 5 do SPEC: nunca todas as interfaces. Loopback + IP do Tailscale (se houver), nada da rede local.
 const tailscaleIps = findTailscaleIps();
 const listenHosts = ["127.0.0.1", ...tailscaleIps];
 const allowedHosts = toSet(["localhost", ...listenHosts, ...(tailscaleIps.length ? findTailscaleNames() : [])]);
