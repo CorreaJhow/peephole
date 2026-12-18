@@ -84,6 +84,8 @@ const pt = {
   "next.6.d": "Guarda alguns segundos quando um aviso dispara.",
   "next.7": "Senha pra cada pessoa da casa",
   "next.7.d": "Cada um com a sua senha, e dá pra tirar o acesso de alguém.",
+  "next.you": "Sua ideia aqui",
+  "next.you.d": "Abrir uma issue no GitHub",
   "faq.6": "Dúvidas ou ideias?",
   "faq.6.d": "Abra uma issue no GitHub, ou fale comigo no",
   foot: "Licença MIT · feito por",
