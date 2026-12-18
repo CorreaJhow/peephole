@@ -2,7 +2,7 @@ import "./style.css";
 
 // Ícones Phosphor (peso regular) embutidos no build: nada é buscado fora do site.
 // Só os ícones usados na página (o glob com * puxaria ~1.500 SVGs pro bundle).
-const icons = import.meta.glob("/node_modules/@phosphor-icons/core/assets/regular/{github-logo,copy,video-camera,arrow-right,monitor,device-mobile,television}.svg", {
+const icons = import.meta.glob("/node_modules/@phosphor-icons/core/assets/regular/{github-logo,copy,video-camera,arrow-right,monitor,device-mobile,television,coffee}.svg", {
   query: "?raw", import: "default", eager: true,
 });
 for (const el of document.querySelectorAll("[data-icon]")) {
@@ -88,6 +88,10 @@ const pt = {
   "faq.6.d": "Abra uma issue no GitHub, ou fale comigo no",
   foot: "Licença MIT · feito por",
   coffee: "Me pague um café",
+  "coffee.nav": "Café",
+  "coffee.kicker": "Apoie",
+  "coffee.h": "O Peephole é grátis e vai continuar.",
+  "coffee.d": "Se ele te ajudou, um café ajuda a manter o projeto andando. Pix ou cartão, pelo Mercado Pago.",
 };
 
 const nodes = [...document.querySelectorAll("[data-i18n]")];
