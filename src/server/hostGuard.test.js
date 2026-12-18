@@ -33,3 +33,26 @@ test("bloqueia Origin de outro site mesmo com Host valido", () => {
 test("aceita Origin da propria maquina", () => {
   assert.equal(run({ host: "127.0.0.1:4173", origin: "http://127.0.0.1:4173" }), 200);
 });
+
+// PWA (spec 2026-12-18-pwa): HTTPS pelo `tailscale serve` chega com o nome .ts.net da máquina.
+function runTs(headers) {
+  const guard = hostGuard(["localhost", "127.0.0.1", "meu-pc.tail1234.ts.net", "meu-pc"]);
+  let passed = false;
+  const res = { status: () => res, send: () => res };
+  guard({ headers }, res, () => (passed = true));
+  return passed;
+}
+
+test("aceita o .ts.net da propria maquina (tailscale serve)", () => {
+  assert.equal(runTs({ host: "meu-pc.tail1234.ts.net", origin: "https://meu-pc.tail1234.ts.net" }), true);
+});
+
+test("recusa outro .ts.net, mesmo da mesma tailnet", () => {
+  assert.equal(runTs({ host: "outro-pc.tail1234.ts.net" }), false);
+  assert.equal(runTs({ host: "meu-pc.tail1234.ts.net", origin: "https://outro-pc.tail1234.ts.net" }), false);
+  assert.equal(runTs({ host: "meu-pc.tail9999.ts.net" }), false);
+});
+
+test("recusa requisicao que chega pelo Tailscale Funnel (internet)", () => {
+  assert.equal(runTs({ host: "meu-pc.tail1234.ts.net", "tailscale-funnel-request": "?1" }), false);
+});

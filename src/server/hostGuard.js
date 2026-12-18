@@ -1,6 +1,8 @@
 // Critério 8 do SPEC: bloqueia DNS rebinding. Um site malicioso pode fazer o
 // navegador mandar request pro 127.0.0.1, mas o Host/Origin continua sendo o domínio dele.
 export function isAllowedRequest(headers, allowed) {
+  // O Tailscale marca o que vem pelo Funnel (internet aberta). Aqui só entra a tailnet.
+  if (headers["tailscale-funnel-request"] !== undefined) return false;
   const host = stripPort(headers.host);
   if (!host || !allowed.has(host)) return false;
 
