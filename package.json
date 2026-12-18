@@ -6,7 +6,9 @@
   "type": "module",
   "main": "src/server/index.js",
   "scripts": {
+    "setup": "npm install && node scripts/baixar-go2rtc.mjs",
     "start": "node src/server/index.js",
+    "camera-fake": "node scripts/camera-fake.mjs",
     "test": "node --test src/server/**/*.test.js"
   },
   "dependencies": {

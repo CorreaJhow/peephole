@@ -61,27 +61,53 @@ function express_text() {
   return express.urlencoded({ extended: false, limit: "2kb" });
 }
 
+// Logo inline: as telas de login/criar senha ficam antes da autenticação, então não
+// dependem de nenhum arquivo estático (que só é servido depois do login).
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#D9A441" stroke-width="6"/><circle cx="32" cy="32" r="18" fill="#1A1815"/><circle cx="32" cy="32" r="7" fill="#D9A441"/><circle cx="38.5" cy="25.5" r="3" fill="#EFEAE0"/></svg>`;
+const FAVICON = `data:image/svg+xml,${encodeURIComponent(LOGO)}`;
+
+function page(title, body) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peephole — ${title}</title><link rel="icon" href="${FAVICON}">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F0E0C;color:#EFEAE0;font:16px/1.5 system-ui,sans-serif}
+    main{width:min(360px,90vw);display:flex;flex-direction:column;gap:14px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.03em;margin-bottom:12px}
+    .brand svg{width:34px;height:34px}
+    h1{font-size:20px;margin:0} p{margin:0;color:#8C857A}
+    form{display:flex;flex-direction:column;gap:10px}
+    input,button{font:inherit;padding:12px;border-radius:6px}
+    input{background:#1A1815;color:inherit;border:1px solid #2A2722}
+    input:focus{outline:2px solid #D9A441;outline-offset:1px}
+    button{background:#D9A441;color:#0F0E0C;border:0;font-weight:600;cursor:pointer}
+    .error{color:#FF6B6B}
+  </style></head>
+  <body><main><div class="brand">${LOGO}peephole</div>${body}</main></body></html>`;
+}
+
 function setupPage(error) {
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Peephole — criar senha</title></head>
-  <body>
-    <h1>Primeiro acesso</h1>
+  return page(
+    "criar senha",
+    `<h1>Primeiro acesso</h1>
     <p>Crie uma senha pra proteger o Peephole (mínimo 8 caracteres).</p>
-    ${error ? `<p style="color:red">${error}</p>` : ""}
+    ${error ? `<p class="error">${error}</p>` : ""}
     <form method="POST" action="/setup">
-      <input type="password" name="senha" minlength="8" required autofocus>
+      <input type="password" name="senha" minlength="8" required autofocus aria-label="Nova senha">
       <button type="submit">Criar senha</button>
-    </form>
-  </body></html>`;
+    </form>`,
+  );
 }
 
 function loginPage(error) {
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Peephole — login</title></head>
-  <body>
-    <h1>Entrar</h1>
-    ${error ? `<p style="color:red">${error}</p>` : ""}
+  return page(
+    "login",
+    `<h1>Entrar</h1>
+    ${error ? `<p class="error">${error}</p>` : ""}
     <form method="POST" action="/login">
-      <input type="password" name="senha" required autofocus>
+      <input type="password" name="senha" required autofocus aria-label="Senha">
       <button type="submit">Entrar</button>
-    </form>
-  </body></html>`;
+    </form>`,
+  );
 }
