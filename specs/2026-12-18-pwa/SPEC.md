@@ -21,7 +21,7 @@ Hoje o celular abre `http://<ip-tailscale>:4173`. Sem HTTPS o navegador não ins
    - **Manter tela ligada** (Wake Lock), só com o modo ligado e a página visível.
    - **Para o vídeo quando o app vai pro fundo** (tela bloqueada ou outro app) e volta sozinho ao reabrir. Celular no bolso não gasta com vídeo.
    - **Qualidade menor:** usa o substream da câmera (resolução baixa) quando ela tiver um. Se não tiver, fica no principal e avisa.
-5. [x] **Login continua valendo.** _(sem cache nenhum; o Peephole ainda não tem botão de sair, então "depois do logout" vale pra sessão expirada)_ O app instalado usa a mesma sessão. Sessão expirada pede a senha de novo, e nada fica salvo em cache depois do logout.
+5. [x] **Login continua valendo.** _(sem cache nenhum; sessão de 30 dias, Secure no HTTPS; botão Sair apaga a sessão no servidor e manda Clear-Site-Data, aprovado pelo Jhow em 18/12)_ O app instalado usa a mesma sessão. Sessão expirada pede a senha de novo, e nada fica salvo em cache depois do logout.
 6. [x] **Testes automatizados:**
    - o service worker não guarda nenhuma rota `/api/*` nem o stream;
    - a allowlist aceita o `.ts.net` da máquina e recusa outro `.ts.net`;
