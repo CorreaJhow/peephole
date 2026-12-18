@@ -9,12 +9,17 @@ import { hostGuard, toSet } from "./hostGuard.js";
 import { createGo2rtc, isValidCameraUrl } from "./go2rtc.js";
 import { attachWsProxy } from "./wsProxy.js";
 import { checkCamera } from "./health.js";
+import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
 
 const config = loadConfig();
-const allowedHosts = toSet(["localhost", "127.0.0.1"]);
+
+// Critério 5 do SPEC: nunca 0.0.0.0. Loopback + IP do Tailscale (se houver), nada da rede local.
+const tailscaleIps = findTailscaleIps();
+const listenHosts = ["127.0.0.1", ...tailscaleIps];
+const allowedHosts = toSet(["localhost", ...listenHosts, ...(tailscaleIps.length ? findTailscaleNames() : [])]);
 
 const go2rtc = createGo2rtc(configDir());
 await go2rtc.start(config.cameraUrl);
@@ -66,16 +71,14 @@ app.use(express.static(webDir));
 
 const PORT = process.env.PEEPHOLE_PORT ? Number(process.env.PEEPHOLE_PORT) : 4173;
 
-// Critério 5 do SPEC: nunca 0.0.0.0. Só loopback por enquanto;
-// a interface Tailscale entra numa tarefa seguinte.
-const HOST = "127.0.0.1";
-
-const server = http.createServer(app);
-attachWsProxy(server, { sessionMiddleware, allowedHosts });
-
-server.listen(PORT, HOST, () => {
-  console.log(`Peephole rodando em http://${HOST}:${PORT}`);
-});
+for (const host of listenHosts) {
+  const server = http.createServer(app);
+  attachWsProxy(server, { sessionMiddleware, allowedHosts });
+  server.listen(PORT, host, () => console.log(`Peephole rodando em http://${host}:${PORT}`));
+}
+if (!tailscaleIps.length) {
+  console.log("Tailscale não encontrado: acessível só neste computador. Instale o Tailscale pra abrir no celular/TV.");
+}
 
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
