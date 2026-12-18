@@ -14,7 +14,7 @@ npm test
 
 O Peephole mostra a câmera da casa de alguém. Todo PR respeita:
 
-- **Nunca escutar em todas as interfaces.** Só `127.0.0.1` e o IP do Tailscale. Nada de abrir porta no roteador.
+- **Nunca escutar em todas as interfaces.** Só `127.0.0.1` e o IP do Tailscale. O IP privado da rede local (10/8, 172.16/12, 192.168/16) só entra quando o usuário liga o "modo rede local", que vem desligado. Nada de abrir porta no roteador.
 - **Nada de UPnP, NAT-PMP, PCP, mDNS, SSDP** — nem em dependência transitiva. O `security.test.js` quebra se entrar.
 - **Nenhum segredo no código.** O segredo de sessão é gerado por instalação e fica só na máquina do usuário.
 - **Nenhuma credencial padrão.** Nem em exemplo de guia (`admin/admin` e afins).

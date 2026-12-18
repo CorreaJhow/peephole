@@ -40,7 +40,7 @@ Visualizador leve de câmeras IP de casa (RTSP/ONVIF), ao vivo, aberto na mesma 
 - [x] Scaffold Node · [x] servidor em loopback · [x] senha/sessão · [x] allowlist Host/Origin · [x] go2rtc + câmera fake · [x] vídeo ao vivo (MSE) · [x] validar conexão · [x] Tailscale · [x] teste de segurança · [x] SPEC atualizado
 
 ## Dúvidas
-- **TV na rede local:** com o critério 5, a TV só abre o Peephole se tiver Tailscale. Android TV / Google TV / Fire TV têm app do Tailscale; Samsung (Tizen) e LG (webOS) não. Opções: (a) manter assim e documentar; (b) "modo rede local" opcional, desligado por padrão, que escuta no IP da LAN com a mesma senha e allowlist. Decisão do Jhow.
+- **TV na rede local:** com o critério 5, a TV só abre o Peephole se tiver Tailscale. Android TV / Google TV / Fire TV têm app do Tailscale; Samsung (Tizen) e LG (webOS) não. **Decidido (18/12): "modo rede local" opcional**, desligado por padrão, liga/desliga no rodapé da página. Escuta só no IP privado da LAN, com a mesma senha e allowlist. Testado: login e câmera pela LAN ok, sem login 302/401, Host estranho 403, desligar fecha a porta na hora. Aviso: na LAN o tráfego é HTTP sem criptografia (quem está no mesmo Wi-Fi pode capturar o cookie); pelo Tailscale é criptografado.
 - WebRTC ficou de fora (precisaria de portas UDP fora do loopback). MSE funciona em Chrome/Edge/Firefox/Safari 17.1+; TVs antigas sem MSE não tocam.
 
 ## Fora de escopo (V1)

@@ -10,13 +10,15 @@ import { createGo2rtc, isValidCameraUrl } from "./go2rtc.js";
 import { attachWsProxy } from "./wsProxy.js";
 import { checkCamera } from "./health.js";
 import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
+import { findLanIps } from "./lan.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
 
 const config = loadConfig();
 
-// Critério 5 do SPEC: nunca todas as interfaces. Loopback + IP do Tailscale (se houver), nada da rede local.
+// Critério 5 do SPEC: nunca todas as interfaces. Loopback + IP do Tailscale (se houver);
+// rede local só se o usuário ligar o modo rede local (ver applyLanMode).
 const tailscaleIps = findTailscaleIps();
 const listenHosts = ["127.0.0.1", ...tailscaleIps];
 const allowedHosts = toSet(["localhost", ...listenHosts, ...(tailscaleIps.length ? findTailscaleNames() : [])]);
@@ -71,11 +73,52 @@ app.use(express.static(webDir));
 
 const PORT = process.env.PEEPHOLE_PORT ? Number(process.env.PEEPHOLE_PORT) : 4173;
 
-for (const host of listenHosts) {
+const servers = new Map();
+function listenOn(host) {
+  if (servers.has(host)) return;
   const server = http.createServer(app);
   attachWsProxy(server, { sessionMiddleware, allowedHosts });
   server.listen(PORT, host, () => console.log(`Peephole rodando em http://${host}:${PORT}`));
+  servers.set(host, server);
 }
+function closeOn(host) {
+  const server = servers.get(host);
+  if (!server) return;
+  server.close();
+  server.closeAllConnections();
+  servers.delete(host);
+  console.log(`Peephole parou de escutar em ${host}`);
+}
+
+// Modo rede local: desligado por padrão. Serve pra TV sem app do Tailscale (Samsung, LG).
+// Escuta só no IP privado do Wi-Fi/cabo; a senha e a allowlist continuam valendo.
+let lanHosts = [];
+function applyLanMode() {
+  for (const host of lanHosts) {
+    closeOn(host);
+    allowedHosts.delete(host);
+  }
+  lanHosts = config.lanMode ? findLanIps() : [];
+  for (const host of lanHosts) {
+    allowedHosts.add(host);
+    listenOn(host);
+  }
+}
+
+app.get("/api/settings", (req, res) => {
+  res.json({ lanMode: Boolean(config.lanMode), lanUrls: lanHosts.map((h) => `http://${h}:${PORT}`) });
+});
+
+app.post("/api/settings", express.json({ limit: "1kb" }), (req, res) => {
+  if (typeof req.body?.lanMode !== "boolean") return res.status(400).json({ error: "lanMode precisa ser true/false." });
+  config.lanMode = req.body.lanMode;
+  saveConfig(config);
+  applyLanMode();
+  res.json({ lanMode: config.lanMode, lanUrls: lanHosts.map((h) => `http://${h}:${PORT}`) });
+});
+
+for (const host of listenHosts) listenOn(host);
+applyLanMode();
 if (!tailscaleIps.length) {
   console.log("Tailscale não encontrado: acessível só neste computador. Instale o Tailscale pra abrir no celular/TV.");
 }

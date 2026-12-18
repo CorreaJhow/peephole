@@ -71,5 +71,26 @@ form.addEventListener("submit", async (e) => {
   showPlayer();
 });
 
+const lanBox = document.getElementById("lan-mode");
+const lanUrls = document.getElementById("lan-urls");
+function showLan(s) {
+  lanBox.checked = s.lanMode;
+  lanUrls.textContent = s.lanMode && s.lanUrls.length ? `abra na TV: ${s.lanUrls.join(" · ")}` : "";
+}
+lanBox.addEventListener("change", async () => {
+  lanBox.disabled = true;
+  try {
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lanMode: lanBox.checked }),
+    });
+    showLan(await res.json());
+  } finally {
+    lanBox.disabled = false;
+  }
+});
+showLan(await (await fetch("/api/settings")).json());
+
 const { configured } = await (await fetch("/api/camera")).json();
 configured ? showPlayer() : showForm();

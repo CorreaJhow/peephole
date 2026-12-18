@@ -14,7 +14,8 @@ export function isAllowedRequest(headers, allowed) {
 }
 
 export function hostGuard(allowedHosts) {
-  const allowed = toSet(allowedHosts);
+  // Set passado direto (não copia): o modo rede local adiciona/remove IP em tempo de execução.
+  const allowed = allowedHosts instanceof Set ? allowedHosts : toSet(allowedHosts);
   return (req, res, next) => {
     if (!isAllowedRequest(req.headers, allowed)) return res.status(403).send("Forbidden");
     next();
