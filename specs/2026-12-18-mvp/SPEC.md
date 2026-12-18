@@ -24,6 +24,25 @@ Visualizador leve de câmeras IP de casa (RTSP/ONVIF), ao vivo, aberto na mesma 
 9. Sem mDNS/SSDP/broadcast anunciando o serviço pra além do próprio loopback.
 10. Releases distribuídos com checksum; atualização nunca executa binário sem validar contra o checksum publicado.
 
+## Estado dos critérios (18/12/2026)
+- [x] 1. Testado com câmera RTSP fake (`scripts/camera-fake.mjs`): 1280x720 via MSE, ~0,5s de buffer. **Falta testar com a câmera real do Jhow.**
+- [ ] 2. PC testado. Celular/TV dependem do Tailscale instalado no aparelho (ver Dúvidas). **Pendente.**
+- [x] 3. Botão "Validar conexão": câmera ok, go2rtc derrubado (reinicia sozinho, vídeo volta), câmera fora do ar (mostra o motivo).
+- [x] 4. Nenhuma porta no roteador; IP da LAN recusa conexão. Acesso de fora só pelo Tailscale (**teste real pendente**).
+- [x] 5. Bind só em `127.0.0.1` + IP Tailscale; `security.test.js` quebra com bind aberto ou dependência de UPnP.
+- [x] 6. Segredo gerado por instalação em `%APPDATA%\peephole\config.json`, fora do repo, nunca logado.
+- [x] 7. Primeiro acesso obriga criar senha (mín. 8); sessão regenerada no login; 1s de atraso em senha errada.
+- [x] 8. Allowlist de Host/Origin em HTTP e WebSocket (testado: `Host: evil.com` e `Origin: evil.com` → 403).
+- [x] 9. Sem mDNS/SSDP/UDP no servidor; trava automática no `security.test.js`.
+- [ ] 10. Regra no `CONTRIBUTING.md`; go2rtc já baixado com SHA256 conferido. Releases do Peephole ainda não existem.
+
+## Tarefas
+- [x] Scaffold Node · [x] servidor em loopback · [x] senha/sessão · [x] allowlist Host/Origin · [x] go2rtc + câmera fake · [x] vídeo ao vivo (MSE) · [x] validar conexão · [x] Tailscale · [x] teste de segurança · [x] SPEC atualizado
+
+## Dúvidas
+- **TV na rede local:** com o critério 5, a TV só abre o Peephole se tiver Tailscale. Android TV / Google TV / Fire TV têm app do Tailscale; Samsung (Tizen) e LG (webOS) não. Opções: (a) manter assim e documentar; (b) "modo rede local" opcional, desligado por padrão, que escuta no IP da LAN com a mesma senha e allowlist. Decisão do Jhow.
+- WebRTC ficou de fora (precisaria de portas UDP fora do loopback). MSE funciona em Chrome/Edge/Firefox/Safari 17.1+; TVs antigas sem MSE não tocam.
+
 ## Fora de escopo (V1)
 - Gravação de vídeo.
 - Múltiplas câmeras simultâneas.
