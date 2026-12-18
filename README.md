@@ -48,6 +48,7 @@ The camera URL (with its user and password) never leaves the server. The browser
 - Floating mini window that stays on top of other windows (picture-in-picture)
 - Sound button (starts muted)
 - Telegram or e-mail alert when the camera goes offline and when it comes back (off by default; the message only carries the time, no IP, address or image)
+- Motion alert in up to 3 areas you draw on the image (e.g. the gate), with optional schedule (off by default; the message only carries the area name and the time)
 - Pan/tilt arrows (ONVIF PTZ) and saved positions
 - Side-by-side mode for dual-lens cameras that send both lenses stacked in one stream
 - "Check connection" and "Reconnect" buttons
@@ -83,6 +84,14 @@ Click the bell. Peephole checks the camera every 30 s and only calls it "offline
 
 The bot token and the e-mail password stay in your local config and are never sent back to the browser.
 
+### Motion alert in a marked area
+
+Click the dashed square, drag on the image to draw up to 3 areas and name them ("Gate"). While that panel is open, an area flashes when something moves inside it, so you can tune the sensitivity without getting messages. Turn the alert on, optionally set a schedule (e.g. 22:00 to 06:00) and save.
+
+- The movement has to last about 2 s, and a change in the whole image (lights, night mode) is ignored.
+- At most one alert every 5 min per area. It goes to the channels you set up under the bell.
+- Peephole asks the camera for a still photo over ONVIF (about 1 per second, ~5% of one CPU core on our test PC). Cameras without ONVIF snapshots fall back to go2rtc, which needs [ffmpeg](https://ffmpeg.org) and is heavier.
+
 ## Security
 
 Peephole shows the inside of someone's home, so the rules are strict and tested (`npm test`):
@@ -91,6 +100,7 @@ Peephole shows the inside of someone's home, so the rules are strict and tested 
 2. **No UPnP, NAT-PMP, mDNS or SSDP**, not even in transitive dependencies. A test fails if one shows up.
 3. **No default password.** The first visit asks you to create one. The session secret is generated per install and stays on your machine.
 4. **Host/Origin allowlist** on every request and WebSocket, which blocks DNS rebinding.
+5. **Motion detection stays home.** The comparison photos live only in memory, are never written to disk and never leave the PC; no route returns an image.
 
 Check it yourself:
 
@@ -112,13 +122,12 @@ Found a problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 Ideas, in order, with no dates. Want one sooner or have another? Open an [issue](https://github.com/CorreaJhow/peephole/issues).
 
-1. **Alert when someone enters a marked area.** Draw the gate on the image, get a message when something moves inside it.
-2. **Snapshot with the alert.** Optional and off by default: a still image goes along with the message.
-3. **Multiple cameras.** A grid with every camera and one tap to open any of them.
-4. **One-click installer, Linux and macOS.** No Node or git needed to get started.
-5. **Find the camera on its own.** Lists the cameras on your network, no RTSP URL to paste.
-6. **Short clip of the moment.** Saves a few seconds when an alert fires.
-7. **Family logins.** Each person with their own password, and you can revoke one.
+1. **Snapshot with the alert.** Optional and off by default: a still image goes along with the message.
+2. **Multiple cameras.** A grid with every camera and one tap to open any of them.
+3. **One-click installer, Linux and macOS.** No Node or git needed to get started.
+4. **Find the camera on its own.** Lists the cameras on your network, no RTSP URL to paste.
+5. **Short clip of the moment.** Saves a few seconds when an alert fires.
+6. **Family logins.** Each person with their own password, and you can revoke one.
 
 ## Contributing
 

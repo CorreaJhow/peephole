@@ -48,6 +48,7 @@ A URL da câmera (com usuário e senha) nunca sai do servidor. O navegador só r
 - Janela flutuante pequena que fica por cima das outras (picture-in-picture)
 - Botão de som (começa mudo)
 - Aviso no Telegram ou por e-mail quando a câmera cai e quando volta (vem desligado; a mensagem só leva o horário, sem IP, endereço ou imagem)
+- Aviso de movimento em até 3 áreas que você desenha na imagem (ex.: o portão), com horário opcional (vem desligado; a mensagem só leva o nome da área e o horário)
 - Setas pra mexer a câmera (PTZ via ONVIF) e posições salvas
 - Modo lado a lado pra câmeras de duas lentes que mandam as duas empilhadas no mesmo vídeo
 - Botões "validar conexão" e "reconectar"
@@ -83,6 +84,14 @@ Clique no sino. O Peephole confere a câmera a cada 30 s e só considera "fora d
 
 O token do bot e a senha do e-mail ficam na configuração local e nunca voltam pro navegador.
 
+### Aviso de movimento numa área marcada
+
+Clique no quadrado tracejado, arraste na imagem pra marcar até 3 áreas e dê um nome ("Portão"). Com esse painel aberto, a área pisca quando algo se mexe nela, então dá pra acertar a sensibilidade sem receber mensagem. Ligue o aviso, coloque um horário se quiser (ex.: 22:00 às 06:00) e salve.
+
+- O movimento precisa durar uns 2 s, e mudança na imagem inteira (luz, modo noturno) é ignorada.
+- No máximo 1 aviso a cada 5 min por área. Vai pelos canais configurados no sino.
+- O Peephole pede uma foto parada pra câmera via ONVIF (cerca de 1 por segundo, ~5% de um núcleo no PC de teste). Câmera sem foto ONVIF cai no go2rtc, que precisa do [ffmpeg](https://ffmpeg.org) e pesa mais.
+
 ## Segurança
 
 O Peephole mostra o lado de dentro da casa de alguém, então as regras são rígidas e testadas (`npm test`):
@@ -91,6 +100,7 @@ O Peephole mostra o lado de dentro da casa de alguém, então as regras são rí
 2. **Sem UPnP, NAT-PMP, mDNS ou SSDP**, nem em dependência transitiva. Um teste quebra se aparecer.
 3. **Sem senha padrão.** O primeiro acesso pede pra você criar uma. O segredo da sessão é gerado por instalação e fica na sua máquina.
 4. **Allowlist de Host/Origin** em toda requisição e WebSocket, o que bloqueia DNS rebinding.
+5. **A detecção de movimento não sai de casa.** As fotos de comparação ficam só na memória, nunca vão pro disco nem saem do PC; nenhuma rota devolve imagem.
 
 Confira você mesmo:
 
@@ -112,13 +122,12 @@ Achou um problema? Reporte em particular: veja o [SECURITY.md](SECURITY.md).
 
 Ideias, em ordem e sem data. Quer alguma antes ou tem outra? Abra uma [issue](https://github.com/CorreaJhow/peephole/issues).
 
-1. **Aviso quando alguém entra numa área marcada.** Marque o portão na imagem e receba mensagem quando algo se mexer ali.
-2. **Foto junto do aviso.** Opcional e desligada por padrão: uma imagem vai junto da mensagem.
-3. **Várias câmeras.** Uma grade com todas e um toque pra abrir qualquer uma.
-4. **Instalador de 1 clique, Linux e macOS.** Sem precisar de Node nem git pra começar.
-5. **Achar a câmera sozinho.** Lista as câmeras da sua rede, sem colar URL RTSP.
-6. **Clipe curto do momento.** Guarda alguns segundos quando um aviso dispara.
-7. **Senha pra cada pessoa da casa.** Cada um com a sua senha, e dá pra tirar o acesso de alguém.
+1. **Foto junto do aviso.** Opcional e desligada por padrão: uma imagem vai junto da mensagem.
+2. **Várias câmeras.** Uma grade com todas e um toque pra abrir qualquer uma.
+3. **Instalador de 1 clique, Linux e macOS.** Sem precisar de Node nem git pra começar.
+4. **Achar a câmera sozinho.** Lista as câmeras da sua rede, sem colar URL RTSP.
+5. **Clipe curto do momento.** Guarda alguns segundos quando um aviso dispara.
+6. **Senha pra cada pessoa da casa.** Cada um com a sua senha, e dá pra tirar o acesso de alguém.
 
 ## Contribuindo
 

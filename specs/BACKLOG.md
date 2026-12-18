@@ -7,7 +7,7 @@ Cada item vira `specs/AAAA-MM-DD-nome/SPEC.md` aprovado pelo Jhow antes de códi
 
 | # | Feat | Estado | Notas |
 |---|---|---|---|
-| 1 | Aviso quando alguém entra numa área marcada | Em implementação | Pedido do Jhow (portão). Movimento primeiro, pessoa depois. `specs/2026-12-18-area-marcada/SPEC.md`, aprovada em 18/12. |
+| 1 | Aviso quando alguém entra numa área marcada | Feito (18/12) | Pedido do Jhow (portão). Movimento primeiro, pessoa depois. `specs/2026-12-18-area-marcada/SPEC.md`, aprovada em 18/12. |
 | 2 | Foto junto do aviso | Ideia | Opcional, **desligada por padrão** (expõe imagem da casa no Telegram/e-mail). |
 | 3 | Várias câmeras | Ideia | Grade + toque pra abrir uma. Feats 1 e 2 já devem nascer com id de câmera. |
 | 4 | Instalador de 1 clique, Linux e macOS | Ideia | Sem Node/git. Release com `.sha256` (regra do CONTRIBUTING). |
