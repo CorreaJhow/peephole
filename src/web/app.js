@@ -40,11 +40,14 @@ changeBtn.addEventListener("click", () => {
   showForm();
 });
 
+const stage = document.getElementById("stage");
+
 function showPlayer() {
   form.hidden = true;
-  player.hidden = false;
+  stage.hidden = false;
   healthBtn.hidden = false;
   changeBtn.hidden = false;
+  layoutSel.hidden = false;
   const el = document.createElement("video-stream");
   // Só MSE: WebRTC exigiria o go2rtc abrir portas UDP fora do loopback (critério 5).
   el.mode = "mse";
@@ -52,14 +55,141 @@ function showPlayer() {
   el.src = "/api/ws";
   player.replaceChildren(el);
   setStatus("ao vivo");
+  applyLayout();
+  loadPtz();
 }
 
 function showForm() {
-  player.hidden = true;
+  stage.hidden = true;
   form.hidden = false;
   healthBtn.hidden = true;
   changeBtn.hidden = true;
+  layoutSel.hidden = true;
+  ptzBox.hidden = true;
   setStatus("sem câmera");
+}
+
+// Lente dupla: a câmera manda as duas imagens empilhadas num vídeo só.
+// "Lado a lado" redesenha a metade de cima e a de baixo num canvas largo.
+const layoutSel = document.getElementById("layout");
+const canvas = document.getElementById("side-canvas");
+const ctx = canvas.getContext("2d");
+layoutSel.value = localStorage.getItem("peephole.layout") === "side" ? "side" : "stack";
+let drawing = false;
+
+function drawSide() {
+  if (layoutSel.value !== "side" || stage.hidden) {
+    drawing = false;
+    return;
+  }
+  const v = player.querySelector("video");
+  if (v && v.videoWidth) {
+    const w = v.videoWidth;
+    const h = Math.floor(v.videoHeight / 2);
+    if (canvas.width !== w * 2 || canvas.height !== h) {
+      canvas.width = w * 2;
+      canvas.height = h;
+    }
+    ctx.drawImage(v, 0, 0, w, h, 0, 0, w, h);
+    ctx.drawImage(v, 0, h, w, h, w, 0, w, h);
+  }
+  requestAnimationFrame(drawSide);
+}
+
+function applyLayout() {
+  const side = layoutSel.value === "side";
+  canvas.hidden = !side;
+  player.classList.toggle("behind", side);
+  if (side && !drawing) {
+    drawing = true;
+    requestAnimationFrame(drawSide);
+  }
+}
+layoutSel.addEventListener("change", () => {
+  localStorage.setItem("peephole.layout", layoutSel.value);
+  applyLayout();
+});
+
+// PTZ: segurar a seta move, soltar para. O servidor para sozinho em 5 s se a página sumir.
+const ptzBox = document.getElementById("ptz");
+const ptzError = document.getElementById("ptz-error");
+const presetsBox = document.getElementById("presets");
+let moving = null;
+
+async function ptzPost(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  ptzError.textContent = res.ok ? "" : data.error || "A câmera não respondeu.";
+  return res.ok ? data : null;
+}
+
+function startMove(dir) {
+  if (moving === dir) return;
+  moving = dir;
+  ptzPost("/api/ptz/move", { dir });
+}
+function stopMove() {
+  if (!moving) return;
+  moving = null;
+  ptzPost("/api/ptz/stop");
+}
+
+for (const btn of ptzBox.querySelectorAll("[data-dir]")) {
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    startMove(btn.dataset.dir);
+  });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, stopMove);
+}
+
+// Setas do teclado ou do controle da TV.
+const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+document.addEventListener("keydown", (e) => {
+  if (ptzBox.hidden || !KEYS[e.key] || e.target.closest?.("input, select, textarea")) return;
+  e.preventDefault();
+  startMove(KEYS[e.key]);
+});
+document.addEventListener("keyup", (e) => {
+  if (KEYS[e.key]) stopMove();
+});
+window.addEventListener("blur", stopMove);
+document.addEventListener("visibilitychange", () => document.hidden && stopMove());
+
+function renderPresets(list) {
+  presetsBox.replaceChildren(
+    ...list.map((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = p.name; // textContent: nome vem da câmera, nunca vira HTML
+      b.addEventListener("click", () => ptzPost("/api/ptz/goto", { token: p.token }));
+      return b;
+    }),
+  );
+}
+
+document.getElementById("preset-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("preset-name");
+  const data = await ptzPost("/api/ptz/presets", { name: input.value });
+  if (data) {
+    input.value = "";
+    renderPresets(data.presets);
+  }
+});
+
+async function loadPtz() {
+  try {
+    const r = await (await fetch("/api/ptz")).json();
+    ptzBox.hidden = !r.supported;
+    if (r.supported) renderPresets(r.presets);
+  } catch {
+    ptzBox.hidden = true;
+  }
 }
 
 form.addEventListener("submit", async (e) => {

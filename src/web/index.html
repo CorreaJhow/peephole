@@ -11,6 +11,10 @@
     <strong>Peephole</strong>
     <span class="actions">
       <span id="status" class="status">…</span>
+      <select id="layout" hidden title="Câmera de lente dupla: como mostrar">
+        <option value="stack">Empilhado</option>
+        <option value="side">Lado a lado</option>
+      </select>
       <button id="health-btn" type="button" hidden>Validar conexão</button>
       <button id="change-btn" type="button" hidden>Trocar câmera</button>
     </span>
@@ -35,7 +39,24 @@
       <p id="camera-error" class="error"></p>
     </form>
 
-    <div id="player" hidden></div>
+    <div id="stage" hidden>
+      <div id="player"></div>
+      <canvas id="side-canvas" hidden></canvas>
+      <div id="ptz" hidden>
+        <div class="pad">
+          <button type="button" data-dir="up" aria-label="Cima">▲</button>
+          <button type="button" data-dir="left" aria-label="Esquerda">◀</button>
+          <button type="button" data-dir="right" aria-label="Direita">▶</button>
+          <button type="button" data-dir="down" aria-label="Baixo">▼</button>
+        </div>
+        <div id="presets"></div>
+        <form id="preset-form">
+          <input id="preset-name" type="text" maxlength="32" placeholder="nome da posição" autocomplete="off" />
+          <button type="submit">Salvar posição</button>
+        </form>
+        <p id="ptz-error" class="error"></p>
+      </div>
+    </div>
   </main>
 
   <footer>

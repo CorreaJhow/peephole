@@ -12,6 +12,7 @@ import { checkCamera } from "./health.js";
 import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
 import { findLanIps } from "./lan.js";
 import { buildXiongmaiUrl } from "./cameraUrl.js";
+import { DIRECTIONS, cameraFromUrl, createPtz, isValidPresetName, isValidPresetToken } from "./onvif.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
@@ -62,6 +63,7 @@ app.post("/api/camera", express.json({ limit: "4kb" }), async (req, res) => {
   }
   config.cameraUrl = url;
   saveConfig(config);
+  ptz = null;
   await go2rtc.start(url);
   res.json({ configured: true });
 });
@@ -75,6 +77,68 @@ app.get("/api/camera/health", async (req, res) => {
     result = { ...(await checkCamera()), restarted: true };
   }
   res.json(result);
+});
+
+// PTZ (lente que se mexe) via ONVIF. Recriado quando a câmera muda.
+let ptz = null;
+function getPtz() {
+  if (!ptz) {
+    const cam = config.cameraUrl && cameraFromUrl(config.cameraUrl);
+    if (!cam) return null;
+    ptz = createPtz(cam);
+  }
+  return ptz;
+}
+// Se a página sumir no meio do movimento, a lente para sozinha.
+let autoStop = null;
+function clearAutoStop() {
+  clearTimeout(autoStop);
+  autoStop = null;
+}
+const ptzError = (res) => (e) => res.status(502).json({ error: String(e.message || e).slice(0, 120) });
+
+app.get("/api/ptz", async (req, res) => {
+  const p = getPtz();
+  if (!p) return res.json({ supported: false });
+  try {
+    const { supported } = await p.probe();
+    res.json({ supported, presets: supported ? await p.presets() : [] });
+  } catch {
+    res.json({ supported: false });
+  }
+});
+
+app.post("/api/ptz/move", express.json({ limit: "1kb" }), async (req, res) => {
+  const p = getPtz();
+  const dir = req.body?.dir;
+  if (!p || typeof dir !== "string" || !Object.hasOwn(DIRECTIONS, dir)) return res.status(400).json({ error: "Direção inválida." });
+  clearAutoStop();
+  autoStop = setTimeout(() => p.stop().catch(() => {}), 5000);
+  p.move(dir).then(() => res.json({ ok: true }), ptzError(res));
+});
+
+app.post("/api/ptz/stop", async (req, res) => {
+  const p = getPtz();
+  if (!p) return res.status(400).json({ error: "Nenhuma câmera." });
+  clearAutoStop();
+  p.stop().then(() => res.json({ ok: true }), ptzError(res));
+});
+
+app.post("/api/ptz/goto", express.json({ limit: "1kb" }), async (req, res) => {
+  const p = getPtz();
+  if (!p || !isValidPresetToken(req.body?.token)) return res.status(400).json({ error: "Posição inválida." });
+  p.gotoPreset(req.body.token).then(() => res.json({ ok: true }), ptzError(res));
+});
+
+app.post("/api/ptz/presets", express.json({ limit: "1kb" }), async (req, res) => {
+  const p = getPtz();
+  if (!p || !isValidPresetName(req.body?.name)) return res.status(400).json({ error: "Nome inválido (até 32 letras, sem < > & aspas)." });
+  try {
+    await p.setPreset(req.body.name);
+    res.json({ presets: await p.presets() });
+  } catch (e) {
+    ptzError(res)(e);
+  }
 });
 
 app.use(express.static(webDir));

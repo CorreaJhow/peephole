@@ -1,0 +1,141 @@
+import crypto from "node:crypto";
+
+// Cliente ONVIF mínimo: só o que o PTZ precisa (mover, parar, posições salvas).
+// Fala sempre com o host da câmera cadastrada; dos endereços que a câmera devolve
+// aproveitamos só porta e caminho, nunca o host (evita a câmera mandar a gente pra outro lugar).
+
+export const DIRECTIONS = {
+  up: [0, 0.5],
+  down: [0, -0.5],
+  left: [-0.5, 0],
+  right: [0.5, 0],
+};
+
+export function escapeXml(s) {
+  return String(s).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
+}
+
+function unescapeXml(s) {
+  return s.replace(/&(lt|gt|amp|apos|quot);/g, (_, e) => ({ lt: "<", gt: ">", amp: "&", apos: "'", quot: '"' })[e]);
+}
+
+export function isValidPresetToken(t) {
+  return typeof t === "string" && /^[\w.-]{1,64}$/.test(t);
+}
+
+export function isValidPresetName(n) {
+  return typeof n === "string" && n.trim().length > 0 && n.length <= 32 && !/[\u0000-\u001f<>&"']/.test(n);
+}
+
+export function cameraFromUrl(rtspUrl) {
+  try {
+    const u = new URL(rtspUrl);
+    if (!u.hostname) return null;
+    return { host: u.hostname, user: decodeURIComponent(u.username), pass: decodeURIComponent(u.password) };
+  } catch {
+    return null;
+  }
+}
+
+function securityHeader(user, pass) {
+  const nonce = crypto.randomBytes(16);
+  const created = new Date().toISOString();
+  const digest = crypto.createHash("sha1").update(Buffer.concat([nonce, Buffer.from(created), Buffer.from(pass)])).digest("base64");
+  return `<s:Header><Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"><UsernameToken><Username>${escapeXml(user)}</Username><Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">${digest}</Password><Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">${nonce.toString("base64")}</Nonce><Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">${created}</Created></UsernameToken></Security></s:Header>`;
+}
+
+// Fica com porta e caminho do XAddr; o host é sempre o da câmera cadastrada.
+export function pathFromXAddr(xaddr, fallbackPort) {
+  try {
+    const u = new URL(xaddr);
+    return { port: Number(u.port) || 80, path: u.pathname };
+  } catch {
+    return { port: fallbackPort, path: null };
+  }
+}
+
+export function parsePresets(xml) {
+  const out = [];
+  const re = /<(?:\w+:)?Preset\b[^>]*\btoken="([^"]*)"[^>]*>([\s\S]*?)<\/(?:\w+:)?Preset>/g;
+  for (const m of xml.matchAll(re)) {
+    const name = (m[2].match(/<(?:\w+:)?Name>([^<]*)</) || [])[1];
+    const token = unescapeXml(m[1]);
+    if (isValidPresetToken(token)) out.push({ token, name: unescapeXml(name || token) });
+  }
+  return out;
+}
+
+export function createPtz(camera, { port = 8899, fetchImpl = fetch, timeoutMs = 4000 } = {}) {
+  let info = null; // { profileToken, ptz: {port, path} }
+
+  async function call(target, body) {
+    const env = `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope">${securityHeader(camera.user, camera.pass)}<s:Body>${body}</s:Body></s:Envelope>`;
+    const res = await fetchImpl(`http://${camera.host}:${target.port}${target.path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/soap+xml; charset=utf-8" },
+      body: env,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`ONVIF ${res.status}`);
+    return text;
+  }
+
+  async function probe() {
+    if (info) return info;
+    const caps = await call(
+      { port, path: "/onvif/device_service" },
+      `<GetCapabilities xmlns="http://www.onvif.org/ver10/device/wsdl"><Category>All</Category></GetCapabilities>`,
+    );
+    const xaddr = (tag) => (caps.match(new RegExp(`<(?:\\w+:)?${tag}>[\\s\\S]*?<(?:\\w+:)?XAddr>([^<]*)<`)) || [])[1];
+    const ptzX = xaddr("PTZ");
+    const mediaX = xaddr("Media");
+    if (!ptzX || !mediaX) return (info = { supported: false });
+    const media = pathFromXAddr(mediaX, port);
+    const ptz = pathFromXAddr(ptzX, port);
+    if (!media.path || !ptz.path) return (info = { supported: false });
+    const profiles = await call(media, `<GetProfiles xmlns="http://www.onvif.org/ver10/media/wsdl"/>`);
+    let profileToken = null;
+    for (const m of profiles.matchAll(/<(?:\w+:)?Profiles\b[^>]*\btoken="([^"]*)"[^>]*>([\s\S]*?)<\/(?:\w+:)?Profiles>/g)) {
+      if (/PTZConfiguration/.test(m[2]) && isValidPresetToken(m[1])) {
+        profileToken = m[1];
+        break;
+      }
+    }
+    info = profileToken ? { supported: true, profileToken, ptz } : { supported: false };
+    return info;
+  }
+
+  async function ptzCall(body) {
+    const i = await probe();
+    if (!i.supported) throw new Error("Câmera sem PTZ.");
+    return call(i.ptz, body.replace("{P}", escapeXml(i.profileToken)));
+  }
+
+  const NS = `xmlns="http://www.onvif.org/ver20/ptz/wsdl"`;
+  const TT = `xmlns:tt="http://www.onvif.org/ver10/schema"`;
+
+  return {
+    probe,
+    async move(dir) {
+      if (typeof dir !== "string" || !Object.hasOwn(DIRECTIONS, dir)) throw new Error("Direção inválida.");
+      const v = DIRECTIONS[dir];
+      await ptzCall(`<ContinuousMove ${NS} ${TT}><ProfileToken>{P}</ProfileToken><Velocity><tt:PanTilt x="${v[0]}" y="${v[1]}"/></Velocity></ContinuousMove>`);
+    },
+    async stop() {
+      await ptzCall(`<Stop ${NS}><ProfileToken>{P}</ProfileToken><PanTilt>true</PanTilt><Zoom>true</Zoom></Stop>`);
+    },
+    async presets() {
+      return parsePresets(await ptzCall(`<GetPresets ${NS}><ProfileToken>{P}</ProfileToken></GetPresets>`));
+    },
+    async gotoPreset(token) {
+      if (!isValidPresetToken(token)) throw new Error("Posição inválida.");
+      await ptzCall(`<GotoPreset ${NS}><ProfileToken>{P}</ProfileToken><PresetToken>${escapeXml(token)}</PresetToken></GotoPreset>`);
+    },
+    async setPreset(name) {
+      if (!isValidPresetName(name)) throw new Error("Nome inválido (até 32 letras, sem < > & aspas).");
+      const xml = await ptzCall(`<SetPreset ${NS}><ProfileToken>{P}</ProfileToken><PresetName>${escapeXml(name.trim())}</PresetName></SetPreset>`);
+      return (xml.match(/<(?:\w+:)?PresetToken>([^<]*)</) || [])[1] || null;
+    },
+  };
+}

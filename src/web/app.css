@@ -10,9 +10,29 @@ main { flex: 1; display: flex; min-height: 0; }
 .actions { display: flex; align-items: center; gap: 12px; }
 #health-btn, #change-btn { padding: 6px 10px; font-size: 14px; }
 #health-btn:disabled { opacity: .6; cursor: wait; }
-#player { flex: 1; display: flex; background: #000; }
+#stage { flex: 1; position: relative; display: flex; background: #000; min-height: 0; }
+#player { flex: 1; display: flex; min-height: 0; }
 #player video-stream, #player video { width: 100%; height: 100%; object-fit: contain; }
-form { margin: auto; width: min(520px, 92vw); display: flex; flex-direction: column; gap: 10px; }
+/* Lado a lado: o vídeo continua tocando atrás (o canvas copia dele), só fica invisível. */
+#player.behind { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+#side-canvas { flex: 1; width: 100%; height: 100%; object-fit: contain; min-width: 0; }
+#layout { padding: 6px 8px; font-size: 14px; }
+#ptz { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 60%; }
+#ptz .pad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); }
+#ptz .pad button { font-size: 20px; padding: 0; background: rgba(30, 30, 34, .75); color: #fff; border: 1px solid #444; touch-action: none; user-select: none; }
+#ptz .pad button:active { background: rgba(95, 211, 141, .5); }
+#ptz [data-dir="up"] { grid-column: 2; grid-row: 1; }
+#ptz [data-dir="left"] { grid-column: 1; grid-row: 2; }
+#ptz [data-dir="right"] { grid-column: 3; grid-row: 2; }
+#ptz [data-dir="down"] { grid-column: 2; grid-row: 3; }
+#presets { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#presets button { padding: 6px 10px; font-size: 13px; background: rgba(30, 30, 34, .75); color: #fff; border: 1px solid #444; }
+#preset-form { display: flex; gap: 6px; }
+#preset-form input, #preset-form button { padding: 6px 8px; font-size: 13px; }
+#preset-form input { width: 150px; background: rgba(27, 27, 30, .85); }
+#ptz .error:empty { display: none; }
+#ptz .error { background: rgba(0, 0, 0, .7); padding: 4px 8px; border-radius: 4px; font-size: 13px; }
+#camera-form { margin: auto; width: min(520px, 92vw); display: flex; flex-direction: column; gap: 10px; }
 input, select, button { font: inherit; padding: 10px 12px; border-radius: 6px; border: 1px solid #333; background: #1b1b1e; color: inherit; }
 button { cursor: pointer; background: #e8e8e8; color: #111; border: 0; font-weight: 600; }
 .error { color: #ff6b6b; min-height: 1.4em; margin: 0; }
