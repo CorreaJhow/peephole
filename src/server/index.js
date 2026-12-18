@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, saveConfig, configDir } from "./config.js";
 import { setupRoutes, requireAuth } from "./auth.js";
 import { hostGuard, toSet } from "./hostGuard.js";
-import { createGo2rtc, isValidCameraUrl } from "./go2rtc.js";
+import { createGo2rtc, isValidCameraUrl, GO2RTC_PORT, STREAM } from "./go2rtc.js";
 import { attachWsProxy } from "./wsProxy.js";
 import { checkCamera } from "./health.js";
 import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
@@ -14,6 +14,8 @@ import { findLanIps } from "./lan.js";
 import { buildXiongmaiUrl } from "./cameraUrl.js";
 import { DIRECTIONS, cameraFromUrl, createPtz, isValidPresetName, isValidPresetToken } from "./onvif.js";
 import { createWatch, formatAlert, publicAlerts, updateAlerts, sendTelegram, sendEmail } from "./alerts.js";
+import { publicMotion, updateMotion } from "./motion.js";
+import { createMotionWatch, fetchJpeg } from "./motionWatch.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
@@ -67,6 +69,7 @@ app.post("/api/camera", express.json({ limit: "4kb" }), async (req, res) => {
   config.cameraUrl = url;
   saveConfig(config);
   ptz = null;
+  snapSource = undefined;
   await go2rtc.start(url);
   res.json({ configured: true });
 });
@@ -237,6 +240,46 @@ app.post("/api/alerts/test", express.json({ limit: "1kb" }), async (req, res) =>
   }
 });
 
+// Aviso de movimento em área marcada. A foto vem do ONVIF da câmera (leve); se a câmera
+// não tiver, o go2rtc tira uma do vídeo (precisa do ffmpeg instalado e pesa mais).
+let snapSource; // undefined = descobrir; string = endereço
+async function grabFrame() {
+  if (snapSource === undefined) {
+    const uri = await getPtz()
+      ?.snapshotUri()
+      .catch(() => null);
+    snapSource = uri || `http://127.0.0.1:${GO2RTC_PORT}/api/frame.jpeg?src=${STREAM}`;
+  }
+  return fetchJpeg(snapSource);
+}
+const motionWatch = createMotionWatch({
+  getMotion: () => publicMotion(config.motion),
+  grab: grabFrame,
+  onAlert: (zone, at) => {
+    const text = formatAlert({ type: "motion", zone: zone.name, at });
+    console.log(text);
+    notify(text).catch(() => {});
+  },
+});
+
+app.get("/api/motion", (req, res) => res.json({ ...publicMotion(config.motion), ...motionWatch.live() }));
+
+app.post("/api/motion", express.json({ limit: "4kb" }), (req, res) => {
+  try {
+    config.motion = updateMotion(config.motion, req.body);
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
+  }
+  saveConfig(config);
+  res.json({ ...publicMotion(config.motion), ...motionWatch.live() });
+});
+
+// A tela de áreas chama isto a cada meio segundo: liga a calibração (área pisca, sem aviso).
+app.get("/api/motion/live", (req, res) => {
+  motionWatch.calibrate();
+  res.json(motionWatch.live());
+});
+
 app.use(express.static(webDir));
 
 const PORT = process.env.PEEPHOLE_PORT ? Number(process.env.PEEPHOLE_PORT) : 4173;
@@ -288,6 +331,7 @@ app.post("/api/settings", express.json({ limit: "1kb" }), (req, res) => {
 for (const host of listenHosts) listenOn(host);
 applyLanMode();
 applyAlerts();
+motionWatch.start();
 if (!tailscaleIps.length) {
   console.log("Tailscale não encontrado: acessível só neste computador. Instale o Tailscale pra abrir no celular/TV.");
 }

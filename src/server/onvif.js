@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-// Cliente ONVIF mínimo: só o que o PTZ precisa (mover, parar, posições salvas).
+// Cliente ONVIF mínimo: PTZ (mover, parar, posições salvas) e o endereço da foto da câmera.
 // Fala sempre com o host da câmera cadastrada; dos endereços que a câmera devolve
 // aproveitamos só porta e caminho, nunca o host (evita a câmera mandar a gente pra outro lugar).
 
@@ -112,6 +112,33 @@ export function createPtz(camera, { port = 8899, fetchImpl = fetch, timeoutMs = 
     return info;
   }
 
+  // Endereço da foto (JPEG) que a câmera tira na hora. Serve pro aviso de movimento.
+  // Na Xiongmai o endereço leva usuário e senha na query: nunca logar nem mostrar.
+  let snap; // undefined = ainda não perguntou; null = câmera não tem
+  async function snapshotUri() {
+    if (snap !== undefined) return snap;
+    const caps = await call(
+      { port, path: "/onvif/device_service" },
+      `<GetCapabilities xmlns="http://www.onvif.org/ver10/device/wsdl"><Category>Media</Category></GetCapabilities>`,
+    );
+    const mediaX = (caps.match(/<(?:\w+:)?Media>[\s\S]*?<(?:\w+:)?XAddr>([^<]*)</) || [])[1];
+    const media = mediaX && pathFromXAddr(mediaX, port);
+    if (!media?.path) return (snap = null);
+    const profiles = await call(media, `<GetProfiles xmlns="http://www.onvif.org/ver10/media/wsdl"/>`);
+    const token = (profiles.match(/<(?:\w+:)?Profiles\b[^>]*\btoken="([^"]*)"/) || [])[1];
+    if (!isValidPresetToken(token)) return (snap = null);
+    const xml = await call(media, `<GetSnapshotUri xmlns="http://www.onvif.org/ver10/media/wsdl"><ProfileToken>${escapeXml(token)}</ProfileToken></GetSnapshotUri>`);
+    const raw = (xml.match(/<(?:\w+:)?Uri>([^<]*)</) || [])[1];
+    try {
+      const u = new URL(unescapeXml(raw));
+      if (u.protocol !== "http:") return (snap = null);
+      snap = `http://${camera.host}${u.port ? `:${u.port}` : ""}${u.pathname}${u.search}`;
+    } catch {
+      snap = null;
+    }
+    return snap;
+  }
+
   async function ptzCall(body) {
     const i = await probe();
     if (!i.supported) throw new Error("Câmera sem PTZ.");
@@ -123,6 +150,7 @@ export function createPtz(camera, { port = 8899, fetchImpl = fetch, timeoutMs = 
 
   return {
     probe,
+    snapshotUri,
     async move(dir) {
       if (typeof dir !== "string" || !Object.hasOwn(DIRECTIONS, dir)) throw new Error("Direção inválida.");
       const v = DIRECTIONS[dir];

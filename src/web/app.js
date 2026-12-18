@@ -50,6 +50,7 @@ function showPlayer() {
   healthBtn.hidden = false;
   changeBtn.hidden = false;
   layoutSel.hidden = false;
+  zonesBtn.hidden = false;
   const el = document.createElement("video-stream");
   // Só MSE: WebRTC exigiria o go2rtc abrir portas UDP fora do loopback (critério 5).
   el.mode = "mse";
@@ -69,6 +70,8 @@ function showForm() {
   healthBtn.hidden = true;
   changeBtn.hidden = true;
   layoutSel.hidden = true;
+  zonesBtn.hidden = true;
+  closeZones();
   ptzBox.hidden = true;
   setStatus("sem câmera");
 }
@@ -206,7 +209,7 @@ async function toggleFullscreen() {
 }
 fsBtn.addEventListener("click", toggleFullscreen);
 stage.addEventListener("dblclick", (e) => {
-  if (!e.target.closest("#ptz, .stage-btns")) toggleFullscreen();
+  if (!e.target.closest("#ptz, .stage-btns, #zones-layer, #zones-panel")) toggleFullscreen();
 });
 document.addEventListener("keydown", (e) => {
   if ((e.key === "f" || e.key === "F") && !stage.hidden && !e.target.closest?.("input, select, textarea")) toggleFullscreen();
@@ -499,6 +502,220 @@ for (const btn of alertsForm.querySelectorAll("[data-test]")) {
     }
   });
 }
+
+// Áreas de movimento. Coordenadas de 0 a 1 em relação à imagem original da câmera
+// (lente dupla: as duas empilhadas), então valem em qualquer tela e resolução.
+const zonesBtn = $("zones-btn");
+const zonesLayer = $("zones-layer");
+const zonesPanel = $("zones-panel");
+const zonesList = $("zones-list");
+const zonesMsg = $("zones-msg");
+const MAX_ZONES = 3;
+let zones = [];
+let selected = null;
+let liveTimer = null;
+let drag = null;
+
+const newId = () => Math.random().toString(36).slice(2, 10) || "z";
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+function sayZones(text, kind = "") {
+  zonesMsg.textContent = text;
+  zonesMsg.className = `hint ${kind}`;
+}
+
+// A camada fica exatamente em cima da parte do vídeo que tem imagem (sem as faixas pretas).
+function placeLayer() {
+  const v = player.querySelector("video");
+  if (!v || !v.videoWidth) return;
+  const b = v.getBoundingClientRect();
+  const s = stage.getBoundingClientRect();
+  const k = Math.min(b.width / v.videoWidth, b.height / v.videoHeight);
+  const w = v.videoWidth * k;
+  const h = v.videoHeight * k;
+  Object.assign(zonesLayer.style, {
+    left: `${b.left - s.left + (b.width - w) / 2}px`,
+    top: `${b.top - s.top + (b.height - h) / 2}px`,
+    width: `${w}px`,
+    height: `${h}px`,
+  });
+}
+new ResizeObserver(() => !zonesLayer.hidden && placeLayer()).observe(stage);
+player.addEventListener("loadedmetadata", () => !zonesLayer.hidden && placeLayer(), true);
+
+function renderZones() {
+  zonesLayer.replaceChildren(
+    ...zones.map((z) => {
+      const d = document.createElement("div");
+      d.className = `zone${z.id === selected ? " sel" : ""}`;
+      d.dataset.id = z.id;
+      Object.assign(d.style, { left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%` });
+      const label = document.createElement("span");
+      label.textContent = z.name; // textContent: nome digitado nunca vira HTML
+      const grip = document.createElement("i");
+      grip.className = "grip";
+      d.append(label, grip);
+      return d;
+    }),
+  );
+  zonesList.replaceChildren(
+    ...zones.map((z) => {
+      const li = document.createElement("li");
+      li.className = z.id === selected ? "sel" : "";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 20;
+      input.value = z.name;
+      input.setAttribute("aria-label", "Nome da área");
+      input.addEventListener("focus", () => select(z.id, false));
+      input.addEventListener("input", () => {
+        z.name = input.value;
+        const label = zonesLayer.querySelector(`[data-id="${z.id}"] span`);
+        if (label) label.textContent = z.name;
+      });
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "ghost";
+      del.textContent = "Apagar";
+      del.addEventListener("click", () => {
+        zones = zones.filter((o) => o !== z);
+        renderZones();
+      });
+      li.append(input, del);
+      return li;
+    }),
+  );
+  if (!zones.length) sayZones("Nenhuma área ainda: arraste na imagem pra marcar.");
+}
+
+function select(id, rerender = true) {
+  selected = id;
+  if (rerender) renderZones();
+  else for (const el of zonesLayer.children) el.classList.toggle("sel", el.dataset.id === id);
+}
+
+function relPoint(e) {
+  const r = zonesLayer.getBoundingClientRect();
+  return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
+}
+
+zonesLayer.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  const p = relPoint(e);
+  const el = e.target.closest(".zone");
+  if (el) {
+    const z = zones.find((o) => o.id === el.dataset.id);
+    select(z.id);
+    drag = { z, mode: e.target.classList.contains("grip") ? "resize" : "move", p, orig: { ...z } };
+  } else {
+    if (zones.length >= MAX_ZONES) return sayZones(`No máximo ${MAX_ZONES} áreas. Apague uma pra marcar outra.`, "error");
+    const z = { id: newId(), name: `Área ${zones.length + 1}`, x: p.x, y: p.y, w: 0, h: 0 };
+    zones.push(z);
+    selected = z.id;
+    drag = { z, mode: "new", p };
+    renderZones();
+  }
+  zonesLayer.setPointerCapture(e.pointerId);
+});
+
+zonesLayer.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const p = relPoint(e);
+  const { z, orig } = drag;
+  if (drag.mode === "new") {
+    Object.assign(z, { x: Math.min(p.x, drag.p.x), y: Math.min(p.y, drag.p.y), w: Math.abs(p.x - drag.p.x), h: Math.abs(p.y - drag.p.y) });
+  } else if (drag.mode === "move") {
+    z.x = clamp(orig.x + p.x - drag.p.x, 0, 1 - z.w);
+    z.y = clamp(orig.y + p.y - drag.p.y, 0, 1 - z.h);
+  } else {
+    z.w = clamp(orig.w + p.x - drag.p.x, 0.02, 1 - z.x);
+    z.h = clamp(orig.h + p.y - drag.p.y, 0.02, 1 - z.y);
+  }
+  const el = zonesLayer.querySelector(`[data-id="${z.id}"]`);
+  if (el) Object.assign(el.style, { left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%` });
+});
+
+function endDrag() {
+  if (!drag) return;
+  const { z, mode } = drag;
+  drag = null;
+  if (mode === "new" && (z.w < 0.02 || z.h < 0.02)) zones = zones.filter((o) => o !== z); // foi só um clique
+  renderZones();
+  if (zones.length) sayZones("Salve pra valer. Depois de salvar, a área pisca quando algo se mexe.");
+}
+for (const ev of ["pointerup", "pointercancel"]) zonesLayer.addEventListener(ev, endDrag);
+
+function fillMotion(m) {
+  $("mo-on").checked = m.enabled;
+  $("mo-sens").value = m.sensitivity;
+  $("mo-sched").checked = Boolean(m.schedule);
+  if (m.schedule) {
+    $("mo-from").value = m.schedule.from;
+    $("mo-to").value = m.schedule.to;
+  }
+  $("mo-times").hidden = !m.schedule;
+  zones = m.zones.map((z) => ({ ...z }));
+  renderZones();
+}
+$("mo-sched").addEventListener("change", () => ($("mo-times").hidden = !$("mo-sched").checked));
+
+// Enquanto a tela está aberta, o servidor calibra: diz quais áreas estão mexendo, sem avisar ninguém.
+async function pollLive() {
+  try {
+    const r = await (await fetch("/api/motion/live")).json();
+    const hot = new Set(r.active);
+    for (const el of zonesLayer.children) el.classList.toggle("hot", hot.has(el.dataset.id));
+    if (r.error) sayZones(r.error, "error");
+  } catch {
+    // servidor fora: o status do cabeçalho já mostra
+  }
+}
+
+async function openZones() {
+  try {
+    fillMotion(await (await fetch("/api/motion")).json());
+  } catch {
+    return setStatus("Peephole fora do ar", "fail");
+  }
+  stage.classList.add("editing-zones");
+  zonesLayer.hidden = false;
+  zonesPanel.hidden = false;
+  zonesBtn.setAttribute("aria-pressed", "true");
+  requestAnimationFrame(placeLayer);
+  clearInterval(liveTimer);
+  liveTimer = setInterval(pollLive, 500);
+}
+
+function closeZones() {
+  clearInterval(liveTimer);
+  liveTimer = null;
+  drag = null;
+  stage.classList.remove("editing-zones");
+  zonesLayer.hidden = true;
+  zonesPanel.hidden = true;
+  zonesBtn.setAttribute("aria-pressed", "false");
+  applyLayout();
+}
+
+zonesBtn.addEventListener("click", () => (zonesPanel.hidden ? openZones() : closeZones()));
+$("zones-close").addEventListener("click", closeZones);
+$("zones-save").addEventListener("click", async () => {
+  const res = await fetch("/api/motion", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      enabled: $("mo-on").checked,
+      sensitivity: $("mo-sens").value,
+      schedule: $("mo-sched").checked ? { from: $("mo-from").value, to: $("mo-to").value } : null,
+      zones: zones.map(({ id, name, x, y, w, h }) => ({ id, name, x, y, w, h })),
+    }),
+  }).catch(() => null);
+  const data = res ? await res.json().catch(() => ({})) : { error: "Peephole fora do ar." };
+  if (!res?.ok) return sayZones(data.error || "Não deu pra salvar.", "error");
+  fillMotion(data);
+  const off = data.enabled ? "" : " O aviso está desligado: ligue pra receber no Telegram/e-mail.";
+  sayZones(`Salvo.${off}`, "ok");
+});
 
 showLan(await (await fetch("/api/settings")).json());
 

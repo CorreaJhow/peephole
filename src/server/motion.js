@@ -13,7 +13,7 @@ const GLOBAL_FRAC = 0.5; // mudou mais da metade da imagem: é luz/modo noturno,
 const HOLD_MS = 2000; // o movimento precisa durar isso pra virar aviso
 const GAP_MS = 1000; // um quadro parado no meio não zera a contagem
 
-export function createDetector({ sensitivity = "medium", now = Date.now } = {}) {
+export function createDetector({ sensitivity = "medium", now = Date.now, gapMs = GAP_MS } = {}) {
   const level = LEVELS[sensitivity] || LEVELS.medium;
   let prev = null;
   const states = new Map(); // id → { since, last, fired }
@@ -61,7 +61,7 @@ export function createDetector({ sensitivity = "medium", now = Date.now } = {}) 
             st.fired = true;
             fired.push(z.id);
           }
-        } else if (st.last === null || t - st.last > GAP_MS) {
+        } else if (st.last === null || t - st.last > gapMs) {
           st.since = null;
           st.last = null;
           st.fired = false;

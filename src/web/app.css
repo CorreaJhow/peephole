@@ -182,3 +182,36 @@ footer small { color: var(--muted); opacity: .8; }
   #alerts-form { padding: 18px; }
   #alerts-form .row { grid-template-columns: 1fr; }
 }
+
+/* Áreas de movimento: em edição mostra sempre a imagem original (empilhada, inteira). */
+#stage.editing-zones #side-canvas { display: none; }
+#stage.editing-zones #player.behind { position: static; opacity: 1; pointer-events: auto; }
+#stage.editing-zones #player video { object-fit: contain; }
+#stage.editing-zones .stage-btns, #stage.editing-zones #ptz { display: none; }
+#zones-layer { position: absolute; z-index: 3; touch-action: none; cursor: crosshair; outline: 1px dashed rgba(239, 234, 224, .25); }
+.zone { position: absolute; border: 2px solid var(--accent); background: rgba(217, 164, 65, .12); cursor: move; }
+.zone.sel { background: rgba(217, 164, 65, .22); }
+.zone span { position: absolute; left: -2px; bottom: 100%; padding: 2px 6px; background: var(--accent); color: #0F0E0C; font: 600 12px/1.3 var(--sans); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.zone .grip { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid #0F0E0C; cursor: nwse-resize; }
+.zone.hot { border-color: var(--error); animation: zone-hot .5s steps(2) infinite; }
+.zone.hot span { background: var(--error); }
+@keyframes zone-hot { 50% { background: rgba(255, 107, 107, .35); } }
+#zones-panel { position: absolute; z-index: 4; top: 12px; left: 12px; width: min(320px, 46%); max-height: calc(100% - 24px); overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(15, 14, 12, .92); backdrop-filter: blur(6px); }
+#zones-panel[hidden] { display: none; }
+#zones-panel h2 { margin: 0; font: 700 22px/1.1 var(--display); }
+#zones-panel label:not(.switch) { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); min-width: 0; }
+#zones-panel label input, #zones-panel label select { color: var(--text); }
+#zones-panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#zones-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#zones-list li { display: flex; gap: 8px; align-items: center; }
+#zones-list input { flex: 1; min-width: 0; }
+#zones-list li.sel input { border-color: var(--accent); }
+@media (max-width: 640px) {
+  /* Celular: imagem em cima, painel embaixo, sem cobrir a área que está sendo marcada. */
+  #stage.editing-zones { flex-direction: column; }
+  #stage.editing-zones #player { flex: 0 0 auto; height: 42%; }
+  #zones-panel { position: static; flex: 1; width: auto; max-height: none; border-width: 1px 0 0; border-radius: 0; }
+  #zones-panel .row { grid-template-columns: 1fr 1fr; }
+  .actions .seg { flex: none; }
+  .actions { flex-wrap: wrap; }
+}

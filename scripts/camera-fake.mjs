@@ -12,13 +12,15 @@ const bin = path.join(root, "bin", "go2rtc_windows_amd64.exe");
 // Cena noturna desenhada (muro, portão, um "carro" passando): parece câmera de segurança,
 // mas não é casa de ninguém. É a imagem dos prints e vídeos de divulgação.
 const bars = [840, 900, 960, 1020, 1080, 1140].map((x) => `drawbox=x=${x}:y=190:w=6:h=210:color=0x6a655c:t=fill`);
+// O carro é um overlay (não drawbox): o overlay recalcula a posição a cada quadro, então ele anda.
+// É o que faz o aviso de movimento disparar nos testes.
 const scene = [
   "color=c=0x2c3238:s=1280x720:r=15",
   "drawbox=y=400:w=iw:h=320:color=0x4a4740:t=fill",
   "drawbox=x=0:y=560:w=iw:h=160:color=0x3a3936:t=fill",
   "drawbox=x=820:y=170:w=360:h=240:color=0x1f1e1b:t=fill",
   ...bars,
-  "drawbox=x='mod(t*90\\,1700)-300':y=575:w=260:h=90:color=0x6d7378:t=fill",
+].join(",") + "[bg];color=c=0x6d7378:s=260x90:r=15[car];[bg][car]overlay=x='mod(t*90\\,1700)-300':y=575:shortest=1," + [
   "noise=alls=7:allf=t",
   "hue=s=0.25",
   "vignette=PI/4.5",

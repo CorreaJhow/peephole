@@ -14,6 +14,7 @@ function fakeCamera(extra = {}) {
     else if (opts.body.includes("GetProfiles")) text = PROFILES;
     else if (opts.body.includes("GetPresets")) text = `<tptz:Preset token="1"><tt:Name>portao</tt:Name></tptz:Preset>`;
     else if (opts.body.includes("SetPreset")) text = `<tptz:PresetToken>7</tptz:PresetToken>`;
+    else if (opts.body.includes("GetSnapshotUri")) text = extra.snap ?? "<x/>";
     return { ok: true, status: 200, text: async () => text };
   };
   return { calls, ptz: createPtz({ host: "192.168.1.130", user: "u", pass: "p" }, { fetchImpl }) };
@@ -61,4 +62,18 @@ test("validações e utilitários", () => {
   assert.deepEqual(parsePresets(`<Preset token="bad token"><Name>x</Name></Preset>`), []);
   assert.deepEqual(cameraFromUrl("rtsp://ad%40m:s%26nh@10.0.0.5:554/x"), { host: "10.0.0.5", user: "ad@m", pass: "s&nh" });
   assert.equal(cameraFromUrl("lixo"), null);
+});
+
+test("foto da câmera: pega o endereço do ONVIF, mas sempre no host cadastrado", async () => {
+  const { calls, ptz } = fakeCamera({
+    snap: `<trt:MediaUri><tt:Uri>http://10.9.9.9/webcapture.jpg?command=snap&amp;channel=0&amp;user=admin&amp;password=s3gredo</tt:Uri></trt:MediaUri>`,
+  });
+  const uri = await ptz.snapshotUri();
+  assert.equal(uri, "http://192.168.1.130/webcapture.jpg?command=snap&channel=0&user=admin&password=s3gredo");
+  assert.match(calls.at(-1).body, /GetSnapshotUri[\s\S]*<ProfileToken>000</);
+});
+
+test("câmera sem foto ONVIF: devolve null em vez de quebrar", async () => {
+  const { ptz } = fakeCamera({ snap: "<x/>" });
+  assert.equal(await ptz.snapshotUri(), null);
 });
