@@ -11,6 +11,7 @@ import { attachWsProxy } from "./wsProxy.js";
 import { checkCamera } from "./health.js";
 import { findTailscaleIps, findTailscaleNames } from "./tailscale.js";
 import { findLanIps } from "./lan.js";
+import { buildXiongmaiUrl } from "./cameraUrl.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(__dirname, "..", "web");
@@ -48,7 +49,14 @@ app.get("/api/camera", (req, res) => {
 });
 
 app.post("/api/camera", express.json({ limit: "4kb" }), async (req, res) => {
-  const url = String(req.body?.url || "").trim();
+  let url = String(req.body?.url || "").trim();
+  if (!url && req.body?.host) {
+    try {
+      url = buildXiongmaiUrl(req.body);
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
+    }
+  }
   if (!isValidCameraUrl(url)) {
     return res.status(400).json({ error: "Use uma URL rtsp:// (ex.: rtsp://usuario:senha@192.168.1.10:554/...)" });
   }

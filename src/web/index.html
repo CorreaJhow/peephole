@@ -12,14 +12,25 @@
     <span class="actions">
       <span id="status" class="status">…</span>
       <button id="health-btn" type="button" hidden>Validar conexão</button>
+      <button id="change-btn" type="button" hidden>Trocar câmera</button>
     </span>
   </header>
 
   <main>
     <form id="camera-form" hidden>
       <h1>Conectar câmera</h1>
-      <p>Cole a URL RTSP da câmera. Ela fica salva só neste computador.</p>
-      <input id="camera-url" type="text" placeholder="rtsp://usuario:senha@192.168.1.10:554/..." autocomplete="off" required />
+      <p>Câmeras iCSee/Xiongmai. A senha é a <strong>do aparelho</strong> (configurações da câmera no iCSee), não a da sua conta. Fica salva só neste computador.</p>
+      <input id="camera-host" type="text" placeholder="IP da câmera (ex.: 192.168.1.130)" autocomplete="off" />
+      <input id="camera-user" type="text" value="admin" autocomplete="off" />
+      <input id="camera-pass" type="password" placeholder="senha do aparelho" autocomplete="new-password" />
+      <select id="camera-stream">
+        <option value="0">Qualidade alta</option>
+        <option value="1">Qualidade leve (rede fraca)</option>
+      </select>
+      <details>
+        <summary>Outra marca? Colar URL RTSP</summary>
+        <input id="camera-url" type="text" placeholder="rtsp://usuario:senha@192.168.1.10:554/..." autocomplete="off" />
+      </details>
       <button type="submit">Conectar</button>
       <p id="camera-error" class="error"></p>
     </form>

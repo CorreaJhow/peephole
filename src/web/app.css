@@ -8,14 +8,16 @@ main { flex: 1; display: flex; min-height: 0; }
 .status.ok { color: #5fd38d; }
 .status.fail { color: #ff6b6b; }
 .actions { display: flex; align-items: center; gap: 12px; }
-#health-btn { padding: 6px 10px; font-size: 14px; }
+#health-btn, #change-btn { padding: 6px 10px; font-size: 14px; }
 #health-btn:disabled { opacity: .6; cursor: wait; }
 #player { flex: 1; display: flex; background: #000; }
 #player video-stream, #player video { width: 100%; height: 100%; object-fit: contain; }
 form { margin: auto; width: min(520px, 92vw); display: flex; flex-direction: column; gap: 10px; }
-input, button { font: inherit; padding: 10px 12px; border-radius: 6px; border: 1px solid #333; background: #1b1b1e; color: inherit; }
+input, select, button { font: inherit; padding: 10px 12px; border-radius: 6px; border: 1px solid #333; background: #1b1b1e; color: inherit; }
 button { cursor: pointer; background: #e8e8e8; color: #111; border: 0; font-weight: 600; }
 .error { color: #ff6b6b; min-height: 1.4em; margin: 0; }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 14px; background: #141416; font-size: 13px; color: #aaa; }
 footer small { color: #777; }
 #lan-urls { color: #7fd38a; }
+details summary { cursor: pointer; color: #999; font-size: 14px; }
+details input { width: 100%; margin-top: 8px; box-sizing: border-box; }

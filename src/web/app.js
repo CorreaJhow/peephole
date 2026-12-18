@@ -34,10 +34,17 @@ healthBtn.addEventListener("click", async () => {
   }
 });
 
+const changeBtn = document.getElementById("change-btn");
+changeBtn.addEventListener("click", () => {
+  player.replaceChildren();
+  showForm();
+});
+
 function showPlayer() {
   form.hidden = true;
   player.hidden = false;
   healthBtn.hidden = false;
+  changeBtn.hidden = false;
   const el = document.createElement("video-stream");
   // Só MSE: WebRTC exigiria o go2rtc abrir portas UDP fora do loopback (critério 5).
   el.mode = "mse";
@@ -51,6 +58,7 @@ function showForm() {
   player.hidden = true;
   form.hidden = false;
   healthBtn.hidden = true;
+  changeBtn.hidden = true;
   setStatus("sem câmera");
 }
 
@@ -61,13 +69,20 @@ form.addEventListener("submit", async (e) => {
   const res = await fetch("/api/camera", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: document.getElementById("camera-url").value }),
+    body: JSON.stringify({
+      url: document.getElementById("camera-url").value,
+      host: document.getElementById("camera-host").value,
+      user: document.getElementById("camera-user").value,
+      password: document.getElementById("camera-pass").value,
+      stream: Number(document.getElementById("camera-stream").value),
+    }),
   });
   if (!res.ok) {
     error.textContent = (await res.json().catch(() => ({}))).error || "Não deu pra salvar.";
     return;
   }
   document.getElementById("camera-url").value = "";
+  document.getElementById("camera-pass").value = "";
   showPlayer();
 });
 
