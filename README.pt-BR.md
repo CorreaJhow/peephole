@@ -7,7 +7,7 @@
 <p align="center"><b>Suas câmeras. Sua rede. Mais ninguém.</b></p>
 
 <p align="center">
-  <a href="README.md">English</a> | <b>Português (BR)</b>
+  <a href="README.md">English</a> | <b>Português (BR)</b> · <a href="https://peephole-zeta.vercel.app">Site</a>
 </p>
 
 <p align="center">
